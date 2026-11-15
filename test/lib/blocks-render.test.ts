@@ -338,6 +338,69 @@ describe('blocks-render', () => {
     assert.match(marked, /Hero/);
   });
 
+  it('macro root grid honors coerced instance overrides', async () => {
+    const lib: RenderMacroLib = {
+      get: (name: string) =>
+        name === 'root-probe'
+          ? {
+              defaults: {},
+              tree: {
+                type: 'grid',
+                slots: {
+                  cols: '{{cols}}',
+                  box: '{{box}}',
+                  band: '{{band}}',
+                  theme: '{{theme}}'
+                },
+                children: [{ type: 'text', markdown: 'Probe' }]
+              }
+            }
+          : undefined
+    };
+    const html = await renderBlockTree(
+      {
+        version: 1,
+        body: [
+          {
+            type: 'macro',
+            macro: 'root-probe',
+            slots: { cols: '4', box: 'true', band: 'true', theme: 'dark' }
+          }
+        ]
+      },
+      fakeCtx,
+      lib
+    );
+    assert.match(html, /--rkr-grid-cols:4/);
+    assert.match(html, /rkr-box/);
+    assert.match(html, /rkr-section rkr-theme-dark/);
+  });
+
+  it('macro root grid keeps an override for a non-placeholder slot', async () => {
+    const lib: RenderMacroLib = {
+      get: (name: string) =>
+        name === 'themed'
+          ? {
+              defaults: {},
+              tree: {
+                type: 'grid',
+                slots: { cols: 2, band: true, theme: 'light' },
+                children: [{ type: 'text', markdown: 'Inner' }]
+              }
+            }
+          : undefined
+    };
+    const html = await renderBlockTree(
+      {
+        version: 1,
+        body: [{ type: 'macro', macro: 'themed', slots: { theme: 'dark' } }]
+      },
+      fakeCtx,
+      lib
+    );
+    assert.match(html, /rkr-section rkr-theme-dark/);
+  });
+
   it('blank text emits an edit placeholder only when marking', async () => {
     const blank: BlockTree = { version: 1, body: [{ type: 'text', markdown: '' }] };
     const marked = await renderBlockTree(blank, fakeCtx, emptyLib, { mark });

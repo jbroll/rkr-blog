@@ -105,7 +105,9 @@ function fillTree(node: BlockNode, slots: Slots): BlockNode {
 }
 
 /** A macro instance's tree with its slots filled in. Tree slots (theme,
- * edge) plus explicit overrides survive; defaults feed placeholders only. */
+ * edge) plus explicit overrides survive; defaults feed placeholders only.
+ * Overrides for a root-grid placeholder are re-coerced, since the raw
+ * instance values would otherwise undo the number/boolean coercion. */
 function expandInstance(
   node: Extract<BlockNode, { type: 'macro' }>,
   def: { defaults: Slots; tree: BlockNode }
@@ -113,7 +115,11 @@ function expandInstance(
   const overrides = node.slots ?? {};
   const merged = resolveSlots({ defaults: def.defaults }, overrides).slots;
   const filled = fillTree(def.tree, merged);
-  return { ...filled, slots: { ...(filled.slots ?? {}), ...overrides } } as BlockNode;
+  const slots = { ...(filled.slots ?? {}), ...overrides };
+  return {
+    ...filled,
+    slots: filled.type === 'grid' ? coerceGridSlots(slots, def.tree.slots ?? {}) : slots
+  } as BlockNode;
 }
 
 const MACRO_NAME = /^[a-z][a-z0-9-]*$/;
