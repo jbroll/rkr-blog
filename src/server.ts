@@ -42,6 +42,7 @@ import { serverAssets } from './lib/site-assets.ts';
 import { loadChrome } from './lib/site-chrome.ts';
 import adminRoutes from './routes/admin.ts';
 import { registerAdminBlockRoutes } from './routes/admin-blocks.ts';
+import { registerAdminDraftRoutes } from './routes/admin-drafts.ts';
 import type { UrlFetcher } from './routes/admin-import-url.ts';
 import authRoutes, { type TokenExchange } from './routes/auth.ts';
 import emailAuthRoutes from './routes/auth-email.ts';
@@ -327,6 +328,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       getSite: () => opts.site ?? siteConfig(),
       requireAuth: !!(opts.db && opts.auth && !opts.auth.skipGate),
       ...(opts.db ? { db: opts.db } : {})
+    });
+
+    await app.register(registerAdminDraftRoutes, {
+      siteRoot,
+      db: opts.db,
+      requireAuth: !!(opts.db && opts.auth && !opts.auth.skipGate)
     });
 
     if (opts.startWorker !== false) {
