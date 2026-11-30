@@ -24,6 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 
+import { type AdminApi, saveBlocks, uploadImage } from './admin-client.ts';
 import { migratePostToTree } from './markdown-migrate.ts';
 import { imageInfo } from './originals.ts';
 import { safeFetch, UnsafeUrlError } from './url-safety.ts';
@@ -83,8 +84,7 @@ export async function pushPage(opts: PushOpts): Promise<PushResult> {
 
 async function pushWpObject(post: WpPost, opts: PushOpts): Promise<PushResult> {
   const fetcher = opts.fetcher ?? fetch;
-  const targetBase = stripTrailingSlash(opts.toUrl);
-  const auth = `Bearer ${opts.token}`;
+  const api: AdminApi = { fetcher, base: stripTrailingSlash(opts.toUrl), token: opts.token };
   // Without an explicit --status, a WP draft must land as a draft: the
   // backup source returns unpublished posts, and publishing one is not
   // recoverable from the operator's side.
@@ -126,12 +126,7 @@ async function pushWpObject(post: WpPost, opts: PushOpts): Promise<PushResult> {
       try {
         const info = await imageInfo(tmp, id);
         if (!info) throw new Error(`no original on disk for ${id}`);
-        await uploadOriginal({
-          fetcher,
-          targetBase,
-          auth,
-          filePath: info.path
-        });
+        await uploadImage(api, fs.readFileSync(info.path), path.basename(info.path));
         uploaded++;
       } catch (err) {
         failed++;
@@ -149,18 +144,7 @@ async function pushWpObject(post: WpPost, opts: PushOpts): Promise<PushResult> {
     tree.fields.slug = pageSlug;
     tree.fields.title = tree.fields.title || post.title.rendered;
     tree.fields.status = status;
-    const postRes = await fetcher(`${targetBase}/admin/blocks/${encodeURIComponent(pageSlug)}`, {
-      method: 'POST',
-      headers: {
-        authorization: auth,
-        'content-type': 'application/json'
-      },
-      body: JSON.stringify({ tree })
-    });
-    if (!postRes.ok) {
-      throw new Error(`POST /admin/blocks/${pageSlug}: ${postRes.status} ${await postRes.text()}`);
-    }
-    const created = (await postRes.json()) as { slug: string; inserted?: boolean };
+    const created = await saveBlocks(api, pageSlug, tree);
 
     // The save route indexes the page it writes, so the pushed page is
     // public without a reindex.
@@ -171,35 +155,10 @@ async function pushWpObject(post: WpPost, opts: PushOpts): Promise<PushResult> {
       status,
       imagesUploaded: uploaded,
       imagesFailed: failed,
-      inserted: created.inserted ?? false
+      inserted: created.inserted
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
-  }
-}
-
-interface UploadArgs {
-  fetcher: typeof fetch;
-  targetBase: string;
-  auth: string;
-  filePath: string;
-}
-
-async function uploadOriginal(args: UploadArgs): Promise<void> {
-  const buf = fs.readFileSync(args.filePath);
-  const filename = path.basename(args.filePath);
-  // FormData + Blob are global in Node 22. The /admin/upload endpoint
-  // is multipart and returns { id } — we don't need to verify the id
-  // because both sides derive it from the same bytes via sha256.
-  const fd = new FormData();
-  fd.append('file', new Blob([new Uint8Array(buf)]), filename);
-  const res = await args.fetcher(`${args.targetBase}/admin/upload`, {
-    method: 'POST',
-    headers: { authorization: args.auth },
-    body: fd
-  });
-  if (!res.ok) {
-    throw new Error(`POST /admin/upload: ${res.status} ${await res.text()}`);
   }
 }
 
