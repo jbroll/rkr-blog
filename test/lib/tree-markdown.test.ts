@@ -44,6 +44,12 @@ describe('treeToMarkdown', () => {
     assert.ok(out?.includes('::figure{ids="a"}\n\n::video\n\n'));
   });
 
+  it('slot values with quotes, ampersands, newlines and percent signs round-trip', () => {
+    const slots = { caption: 'a"b & c\nd 100% %26 &amp; \\ } \r' };
+    const tree = { version: 1 as const, body: [{ type: 'figure' as const, slots }], fields };
+    assert.deepEqual(migratePostToTree(treeToMarkdown(tree) as string), tree);
+  });
+
   it('emits frontmatter only for an empty body', () => {
     assert.equal(treeToMarkdown({ version: 1, body: [], fields }), '---\ntitle: t\nslug: t\n---\n');
   });
