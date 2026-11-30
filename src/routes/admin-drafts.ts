@@ -71,13 +71,17 @@ export function registerAdminDraftRoutes(
           tree,
           markdown: treeToMarkdown(tree)
         }) satisfies DraftDoc;
-      // The block file decides, not the index, which lags a file written outside the editor.
+      // Published if either source says so: the index lags files written outside the editor.
+      const row = readIndexedPostBySlug(db, slug);
       const page = readBlockPage(siteRoot, slug);
       if (page) {
-        const status = page.fields.status === 'published' ? 'published' : 'draft';
-        return doc(status, page.version, { ...page.tree, fields: page.fields });
+        // Mirrors the indexer: a block page is live unless its status is exactly 'draft'.
+        const live = page.fields.status !== 'draft' || row?.status === 'published';
+        return doc(live ? 'published' : 'draft', page.version, {
+          ...page.tree,
+          fields: page.fields
+        });
       }
-      const row = readIndexedPostBySlug(db, slug);
       if (!row) return reply.code(404).send({ error: 'not found' });
       const raw = fs.readFileSync(path.join(siteRoot, row.path), 'utf8');
       return doc(row.status, null, migratePostToTree(raw));

@@ -124,14 +124,32 @@ test('drafts/:slug serves an unindexed block file with the status from its field
   const file = path.join(root, 'content/blocks/live.json');
   const fields = { title: 'Live', slug: 'live', status: 'published' };
   fs.writeFileSync(file, JSON.stringify({ version: 1, body: [], fields }));
-  const res = await get(app, '/admin/drafts/live');
-  assert.equal(res.statusCode, 200, res.body);
-  assert.equal(res.json().status, 'published');
+  const status = async (fieldStatus: string | undefined) => {
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ version: 1, body: [], fields: { ...fields, status: fieldStatus } })
+    );
+    const res = await get(app, '/admin/drafts/live');
+    assert.equal(res.statusCode, 200, res.body);
+    return res.json().status;
+  };
+  assert.equal(await status('published'), 'published');
+  assert.equal(await status('x'), 'published');
+  assert.equal(await status(undefined), 'published');
+  assert.equal(await status('draft'), 'draft');
+});
+
+test('drafts/:slug is published when the index says so, even if the file says draft', async (t) => {
+  const { root, app } = await setup(t);
+  const file = path.join(root, 'content/blocks/live.json');
+  const fields = { title: 'Live', slug: 'live', status: 'published' };
+  fs.writeFileSync(file, JSON.stringify({ version: 1, body: [], fields }));
+  runReindex(root);
   fs.writeFileSync(
     file,
-    JSON.stringify({ version: 1, body: [], fields: { ...fields, status: 'x' } })
+    JSON.stringify({ version: 1, body: [], fields: { ...fields, status: 'draft' } })
   );
-  assert.equal((await get(app, '/admin/drafts/live')).json().status, 'draft');
+  assert.equal((await get(app, '/admin/drafts/live')).json().status, 'published');
 });
 
 test('drafts/:slug is 404 for an unknown slug', async (t) => {

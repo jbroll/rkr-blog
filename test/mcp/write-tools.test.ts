@@ -66,8 +66,13 @@ test('save_draft with a stale version is refused', async (t) => {
   assert.equal(failure(stale), 'page changed since get_draft; call get_draft again');
 });
 
-for (const indexed of [true, false]) {
-  test(`save_draft on a published page is refused and the file is unchanged (indexed: ${indexed})`, async (t) => {
+for (const [indexed, status] of [
+  [true, 'published'],
+  [false, 'published'],
+  [true, undefined],
+  [false, undefined]
+] as const) {
+  test(`save_draft on a live page is refused and the file is unchanged (indexed: ${indexed}, status: ${status})`, async (t) => {
     const { root, call } = await setup(t);
     const file = path.join(root, 'content/blocks/live.json');
     fs.writeFileSync(
@@ -75,7 +80,7 @@ for (const indexed of [true, false]) {
       `${JSON.stringify({
         version: 1,
         body: [{ type: 'text', markdown: 'Live.' }],
-        fields: { title: 'Live', slug: 'live', status: 'published' }
+        fields: { title: 'Live', slug: 'live', status }
       })}\n`
     );
     if (indexed) runReindex(root);
