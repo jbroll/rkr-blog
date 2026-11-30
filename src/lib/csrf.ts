@@ -16,6 +16,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { adminTokenMatchesEnv } from './admin-token.ts';
 import { parseBearerToken } from './bearer.ts';
+import { isUnderPath } from './request-path.ts';
 
 const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -51,6 +52,9 @@ export function registerCsrfGuard(app: FastifyInstance, opts: CsrfOptions): void
 
   app.addHook('onRequest', async (request, reply) => {
     if (!STATE_CHANGING.has(request.method)) return;
+    // MCP clients authenticate with an OAuth bearer, carry no cookies, and
+    // send no Origin header.
+    if (isUnderPath(request, '/mcp')) return;
 
     // Bearer-token clients (the WP importer, scripted admin tools)
     // don't carry cookies, so the CSRF threat (a browser auto-attaching
@@ -70,32 +74,10 @@ export function registerCsrfGuard(app: FastifyInstance, opts: CsrfOptions): void
       return reply;
     }
     if (allowed.has(claimed)) return;
-    if (publicOnly.has(claimed) && !isAdminPath(request)) return;
+    if (publicOnly.has(claimed) && !isUnderPath(request, '/admin')) return;
     reply.code(403).send({ error: `cross-origin request blocked: ${claimed}` });
     return reply;
   });
-}
-
-/** Whether the request targets the admin surface. Prefers Fastify's
- * normalized route (request.routeOptions.url) over raw URL so encoded
- * or case-variant paths like /Admin//settings or /admin%2Fsettings
- * cannot bypass publicOnly confinement. Falls back to raw URL with
- * decode + slash-collapse + lowercasing. */
-function isAdminPath(request: FastifyRequest): boolean {
-  const routeUrl = (request.routeOptions as { url?: string } | undefined)?.url;
-  if (typeof routeUrl === 'string' && routeUrl.length > 0) {
-    const p = routeUrl.toLowerCase();
-    return p === '/admin' || p.startsWith('/admin/');
-  }
-  const raw = request.url;
-  const path = (raw.split(/[?#]/)[0] ?? '').replace(/\/{2,}/g, '/').toLowerCase();
-  try {
-    const decoded = decodeURIComponent(path);
-    const normalized = decoded.replace(/\/{2,}/g, '/').toLowerCase();
-    return normalized === '/admin' || normalized.startsWith('/admin/');
-  } catch {
-    return path === '/admin' || path.startsWith('/admin/');
-  }
 }
 
 function pickClaimedOrigin(request: FastifyRequest): string | null {

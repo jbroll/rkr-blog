@@ -25,9 +25,10 @@ export class AdminApiError extends Error {
 }
 
 async function call<T>(api: AdminApi, path: string, init: RequestInit): Promise<T> {
+  const method = init.method ?? 'POST';
   const res = await api.fetcher(`${api.base}${path}`, {
     ...init,
-    method: 'POST',
+    method,
     headers: { ...init.headers, authorization: `Bearer ${api.token}` }
   });
   const text = await res.text();
@@ -35,9 +36,13 @@ async function call<T>(api: AdminApi, path: string, init: RequestInit): Promise<
   try {
     body = JSON.parse(text);
   } catch {}
-  if (!res.ok) throw new AdminApiError(`POST ${path}: ${res.status} ${text}`, res.status, body);
+  if (!res.ok)
+    throw new AdminApiError(`${method} ${path}: ${res.status} ${text}`, res.status, body);
   return body as T;
 }
+
+export const getJson = <T>(api: AdminApi, path: string): Promise<T> =>
+  call(api, path, { method: 'GET' });
 
 export function uploadImage(
   api: AdminApi,
@@ -76,6 +81,7 @@ export function injectFetch(app: FastifyInstance): typeof fetch {
       for (const v of [value ?? []].flat()) headers.append(name, String(v));
     }
     const nullBody = [204, 205, 304].includes(res.statusCode);
-    return new Response(nullBody ? null : res.rawPayload, { status: res.statusCode, headers });
+    const body = nullBody ? null : new Uint8Array(res.rawPayload);
+    return new Response(body, { status: res.statusCode, headers });
   };
 }

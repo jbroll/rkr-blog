@@ -40,6 +40,8 @@ import { migrate } from './lib/migrate.ts';
 import { setPublicSecurityHeaders } from './lib/security-headers.ts';
 import { serverAssets } from './lib/site-assets.ts';
 import { loadChrome } from './lib/site-chrome.ts';
+import { registerMcpRoutes } from './mcp/plugin.ts';
+import type { ResourceAuth } from './mcp/resource-auth.ts';
 import adminRoutes from './routes/admin.ts';
 import { registerAdminBlockRoutes } from './routes/admin-blocks.ts';
 import { registerAdminDraftRoutes } from './routes/admin-drafts.ts';
@@ -130,6 +132,8 @@ export interface BuildAppOpts {
     exchange?: PhotosTokenExchange;
     pickerFetcher?: typeof fetch;
   };
+  /** When set (with db and ADMIN_TOKEN), /mcp and its OAuth metadata register. */
+  mcp?: { resource: string; issuer: string; auth?: ResourceAuth };
 }
 
 export interface StartServerOpts {
@@ -336,6 +340,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       requireAuth: !!(opts.db && opts.auth && !opts.auth.skipGate)
     });
 
+    const adminToken = process.env.ADMIN_TOKEN;
+    if (opts.mcp && adminToken) registerMcpRoutes(app, { ...opts.mcp, adminToken });
+
     if (opts.startWorker !== false) {
       // Concurrency = 1: one render at a time leaves CPU headroom
       // for live request handlers + Fastify itself. Pre-warm and
@@ -379,6 +386,7 @@ export async function startServer(opts: StartServerOpts = {}): Promise<FastifyIn
   if (!publicUrl) {
     throw new Error('PUBLIC_BASE_URL must be set (used for OAuth callback + CSRF allowlist)');
   }
+  const { MCP_RESOURCE_URL: resource, OAUTH_ISSUER: issuer } = process.env;
   const app = await buildApp({
     logger: { level: cfg.logLevel },
     siteRoot: opts.siteRoot,
@@ -387,7 +395,8 @@ export async function startServer(opts: StartServerOpts = {}): Promise<FastifyIn
       secureCookies: true,
       allowedOrigins: csrfAllowedOrigins(),
       publicOnlyOrigins: csrfPublicOnlyOrigins()
-    }
+    },
+    ...(resource && issuer ? { mcp: { resource, issuer } } : {})
   });
   const port = opts.port ?? cfg.port;
   const host = opts.host ?? cfg.host;

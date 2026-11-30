@@ -10,7 +10,7 @@ import { migratePostToTree } from '../lib/markdown-migrate.ts';
 import { readAllIndexedPosts, readIndexedPostBySlug } from '../lib/post-index.ts';
 import { treeToMarkdown } from '../lib/tree-markdown.ts';
 
-interface DraftRow {
+export interface DraftRow {
   slug: string;
   title: string;
   status: 'draft' | 'published';
@@ -19,7 +19,7 @@ interface DraftRow {
   format: 'blocks' | 'markdown';
 }
 
-interface DraftDoc {
+export interface DraftDoc {
   slug: string;
   status: 'draft' | 'published';
   format: 'blocks' | 'markdown';

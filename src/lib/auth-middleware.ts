@@ -15,6 +15,7 @@ import { adminTokenMatchesEnv } from './admin-token.ts';
 import { parseBearerToken } from './bearer.ts';
 import type { Db } from './db.ts';
 import { clearFailures, isThrottled, recordFailure, WINDOW_MS } from './login-throttle.ts';
+import { isUnderPath } from './request-path.ts';
 import { SESSION_COOKIE_NAME } from './session-constants.ts';
 import { readSessionUser, touchSession } from './sessions.ts';
 import { touchLastSeen, type User } from './users.ts';
@@ -44,6 +45,9 @@ export async function registerAuthMiddleware(app: FastifyInstance, db: Db): Prom
   app.decorateRequest('user', null);
 
   app.addHook('onRequest', async (req, reply) => {
+    // /mcp bearers are OAuth tokens, never ADMIN_TOKEN; counting them as
+    // failed admin logins would throttle every MCP client after five calls.
+    if (isUnderPath(req, '/mcp')) return;
     // Bearer-token path takes precedence over the cookie path. A
     // request that supplies both is treated as a bearer client (the
     // typical case is a script that doesn't carry cookies anyway).

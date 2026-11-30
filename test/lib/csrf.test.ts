@@ -151,6 +151,20 @@ test('csrf: a path merely starting with the letters "admin" is not the admin sur
   assert.equal(await post(app, '/administrivia/comments', 'https://read.test'), 200);
 });
 
+test('csrf: /mcp and paths under it skip the Origin check, look-alikes do not', async () => {
+  const app = Fastify();
+  registerCsrfGuard(app, { allowedOrigins: ['https://admin.test'] });
+  for (const url of ['/mcp', '/mcp/upload/:ticket', '/mcpx', '/admin/mcp']) {
+    app.post(url, async () => ({ ok: true }));
+  }
+  const status = async (url: string) => (await app.inject({ method: 'POST', url })).statusCode;
+  assert.equal(await status('/mcp'), 200);
+  assert.equal(await status('/mcp/upload/abc'), 200);
+  assert.equal(await status('/mcpx'), 403);
+  assert.equal(await status('/admin/mcp'), 403);
+  assert.equal(await status('/admin%2Fmcp'), 403);
+});
+
 test('csrf: publicOnly origin can POST /search but 403 on /admin/posts (encoded and case variants)', async () => {
   const app = Fastify();
   registerCsrfGuard(app, {
