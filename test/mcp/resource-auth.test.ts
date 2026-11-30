@@ -13,7 +13,7 @@ async function keys() {
   const auth = createResourceAuth(ISSUER, createLocalJWKSet({ keys: [jwk] }));
   const sign = (
     claims: JWTPayload,
-    opts: { key?: CryptoKey; iss?: string; aud?: string; exp?: string | number } = {}
+    opts: { key?: CryptoKey; iss?: string; aud?: string | string[]; exp?: string | number } = {}
   ) =>
     new SignJWT(claims)
       .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
@@ -26,6 +26,12 @@ async function keys() {
 }
 
 const claims = { sub: 'user-1', client_id: 'claude', scope: 'drafts' };
+
+test('verifyAccessToken rejects an aud array that also names another resource', async () => {
+  const { auth, sign } = await keys();
+  const token = await sign(claims, { aud: [RESOURCE, 'https://other'] });
+  await assert.rejects(auth.verifyAccessToken(token, RESOURCE), /audience/);
+});
 
 test('verifyAccessToken accepts a good token', async () => {
   const { auth, sign } = await keys();

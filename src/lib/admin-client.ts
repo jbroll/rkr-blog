@@ -75,6 +75,7 @@ export function injectFetch(app: FastifyInstance): typeof fetch {
     for (const [name, value] of Object.entries(res.headers)) {
       for (const v of [value ?? []].flat()) headers.append(name, String(v));
     }
-    return new Response(res.rawPayload, { status: res.statusCode, headers });
+    const nullBody = [204, 205, 304].includes(res.statusCode);
+    return new Response(nullBody ? null : res.rawPayload, { status: res.statusCode, headers });
   };
 }

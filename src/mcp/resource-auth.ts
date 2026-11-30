@@ -31,6 +31,8 @@ export function createResourceAuth(
         algorithms: ['EdDSA', 'ES256'],
         requiredClaims: ['exp']
       });
+      // jose accepts an aud array that merely contains the resource.
+      if (payload.aud !== resource) throw new Error('access token audience is not this resource');
       const { sub, client_id, scope, exp } = payload;
       if (typeof sub !== 'string' || typeof client_id !== 'string') {
         throw new Error('access token lacks sub or client_id');

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
+import Fastify from 'fastify';
 import sharp from 'sharp';
 import {
   type AdminApi,
@@ -111,6 +112,15 @@ test('injectFetch forwards a bodyless GET and its response headers', async (t) =
   assert.match(res.headers.get('content-type') ?? '', /json/);
   const drafts = (await res.json()) as { slug: string }[];
   assert.ok(drafts.some((d) => d.slug === 'hello'));
+});
+
+test('injectFetch passes a 204 through with a null body', async (t) => {
+  const app = Fastify();
+  app.delete('/x', async (_req, reply) => reply.code(204).send());
+  t.after(() => app.close());
+  const res = await injectFetch(app)('http://localhost/x', { method: 'DELETE' });
+  assert.equal(res.status, 204);
+  assert.equal(res.body, null);
 });
 
 test('AdminApiError keeps a non-JSON body as text', async () => {
