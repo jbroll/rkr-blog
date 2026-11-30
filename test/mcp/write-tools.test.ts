@@ -66,27 +66,70 @@ test('save_draft with a stale version is refused', async (t) => {
   assert.equal(failure(stale), 'page changed since get_draft; call get_draft again');
 });
 
-test('save_draft on a published page is refused and the file is unchanged', async (t) => {
+for (const indexed of [true, false]) {
+  test(`save_draft on a published page is refused and the file is unchanged (indexed: ${indexed})`, async (t) => {
+    const { root, call } = await setup(t);
+    const file = path.join(root, 'content/blocks/live.json');
+    fs.writeFileSync(
+      file,
+      `${JSON.stringify({
+        version: 1,
+        body: [{ type: 'text', markdown: 'Live.' }],
+        fields: { title: 'Live', slug: 'live', status: 'published' }
+      })}\n`
+    );
+    if (indexed) runReindex(root);
+    const before = fs.readFileSync(file);
+    for (const args of [
+      { markdown: MD },
+      { tree: { body: [{ type: 'text', markdown: 'x' }], fields: { title: 'X' } } }
+    ]) {
+      const res = await call('save_draft', { slug: 'live', ...args });
+      assert.equal(failure(res), 'live is published; only John can change it');
+    }
+    assert.deepEqual(fs.readFileSync(file), before);
+  });
+}
+
+test('save_draft on a published legacy markdown post is refused and writes nothing', async (t) => {
   const { root, call } = await setup(t);
-  const file = path.join(root, 'content/blocks/live.json');
-  fs.writeFileSync(
-    file,
-    `${JSON.stringify({
-      version: 1,
-      body: [{ type: 'text', markdown: 'Live.' }],
-      fields: { title: 'Live', slug: 'live', status: 'published' }
-    })}\n`
-  );
+  writePost(root, 'old', 'Old', 'published');
   runReindex(root);
-  const before = fs.readFileSync(file);
-  for (const args of [
-    { markdown: MD },
-    { tree: { body: [{ type: 'text', markdown: 'x' }], fields: { title: 'X' } } }
-  ]) {
-    const res = await call('save_draft', { slug: 'live', ...args });
-    assert.equal(failure(res), 'live is published; only John can change it');
-  }
-  assert.deepEqual(fs.readFileSync(file), before);
+  const res = await call('save_draft', { slug: 'old', markdown: MD });
+  assert.equal(failure(res), 'old is published; only John can change it');
+  assert.deepEqual(fs.readdirSync(path.join(root, 'content/blocks')), []);
+});
+
+test('save_draft treats version null as absent', async (t) => {
+  const { root, call } = await setup(t);
+  writePost(root, 'alpha', 'Alpha', 'draft');
+  runReindex(root);
+  const { version } = ok(await call('get_draft', { slug: 'alpha' }));
+  assert.equal(version, null);
+  assert.equal(
+    ok(await call('save_draft', { slug: 'alpha', markdown: MD, version })).inserted,
+    true
+  );
+});
+
+test('save_draft without version sends the version it checked as baseVersion', async (t) => {
+  const { app, call } = await setup(t);
+  const first = ok(await call('save_draft', { slug: 'fresh', markdown: MD }));
+  const sent: unknown[] = [];
+  const inner = injectFetch(app);
+  const fetcher = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    if (String(input).includes('/admin/blocks/')) sent.push(JSON.parse(String(init?.body)));
+    return inner(input, init);
+  }) as typeof fetch;
+  const save = writeTools(createTickets()).find((x) => x.name === 'save_draft');
+  assert.ok(save);
+  const ctx = {
+    api: { fetcher, base: 'http://localhost', token: ADMIN },
+    origin: 'https://code.example.com',
+    log: app.log
+  } satisfies ToolContext;
+  await save.run({ slug: 'fresh', markdown: `${MD}More.\n` }, ctx);
+  assert.equal((sent[0] as { baseVersion: string }).baseVersion, first.version);
 });
 
 test('save_draft forces status draft even when frontmatter says published', async (t) => {

@@ -167,7 +167,8 @@ export function registerMcpRoutes(app: FastifyInstance, opts: McpOpts): void {
       return ingest(api, bytes, part.filename).catch((err: unknown) => {
         if (!(err instanceof AdminApiError)) throw err;
         req.log.warn({ status: err.status }, 'mcp ticket upload failed');
-        return reply.code(err.status).send({ error: 'upload failed' });
+        const status = err.status === 400 || err.status === 413 ? err.status : 502;
+        return reply.code(status).send({ error: 'upload failed' });
       });
     }
   );

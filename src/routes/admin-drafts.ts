@@ -61,20 +61,26 @@ export function registerAdminDraftRoutes(
     { ...guard },
     async (req, reply) => {
       const { slug } = req.params;
-      const row = isEditableSlug(slug) ? readIndexedPostBySlug(db, slug) : undefined;
-      if (!row) return reply.code(404).send({ error: 'not found' });
+      if (!isEditableSlug(slug)) return reply.code(404).send({ error: 'not found' });
+      const doc = (status: DraftDoc['status'], version: string | null, tree: DraftDoc['tree']) =>
+        ({
+          slug,
+          status,
+          format: version === null ? 'markdown' : 'blocks',
+          version,
+          tree,
+          markdown: treeToMarkdown(tree)
+        }) satisfies DraftDoc;
+      // The block file decides, not the index, which lags a file written outside the editor.
       const page = readBlockPage(siteRoot, slug);
-      const tree = page
-        ? { ...page.tree, fields: page.fields }
-        : migratePostToTree(fs.readFileSync(path.join(siteRoot, row.path), 'utf8'));
-      return {
-        slug,
-        status: row.status,
-        format: page ? 'blocks' : 'markdown',
-        version: page?.version ?? null,
-        tree,
-        markdown: treeToMarkdown(tree)
-      } satisfies DraftDoc;
+      if (page) {
+        const status = page.fields.status === 'published' ? 'published' : 'draft';
+        return doc(status, page.version, { ...page.tree, fields: page.fields });
+      }
+      const row = readIndexedPostBySlug(db, slug);
+      if (!row) return reply.code(404).send({ error: 'not found' });
+      const raw = fs.readFileSync(path.join(siteRoot, row.path), 'utf8');
+      return doc(row.status, null, migratePostToTree(raw));
     }
   );
 }

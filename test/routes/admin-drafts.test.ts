@@ -119,6 +119,21 @@ test('drafts/:slug returns version and null markdown for a page with a grid', as
   assert.equal(doc.markdown, null);
 });
 
+test('drafts/:slug serves an unindexed block file with the status from its fields', async (t) => {
+  const { root, app } = await setup(t);
+  const file = path.join(root, 'content/blocks/live.json');
+  const fields = { title: 'Live', slug: 'live', status: 'published' };
+  fs.writeFileSync(file, JSON.stringify({ version: 1, body: [], fields }));
+  const res = await get(app, '/admin/drafts/live');
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().status, 'published');
+  fs.writeFileSync(
+    file,
+    JSON.stringify({ version: 1, body: [], fields: { ...fields, status: 'x' } })
+  );
+  assert.equal((await get(app, '/admin/drafts/live')).json().status, 'draft');
+});
+
 test('drafts/:slug is 404 for an unknown slug', async (t) => {
   const { app } = await setup(t);
   const res = await get(app, '/admin/drafts/nope');

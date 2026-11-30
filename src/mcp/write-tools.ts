@@ -88,7 +88,7 @@ export function writeTools(tickets: Tickets, fetcher: typeof fetch = fetch): Too
           slug: slugSchema,
           tree: { type: 'object' },
           markdown: { type: 'string' },
-          version: { type: 'string' }
+          version: { type: ['string', 'null'] }
         },
         required: ['slug']
       },
@@ -96,7 +96,8 @@ export function writeTools(tickets: Tickets, fetcher: typeof fetch = fetch): Too
         const slug = slugArg(args);
         if (RESERVED_SLUGS.has(slug)) throw new ToolError(`slug ${slug} is reserved by the site`);
         const markdown = optionalString(args, 'markdown');
-        const version = optionalString(args, 'version');
+        // get_draft returns version null for a legacy post that has no block file yet.
+        const version = args.version === null ? undefined : optionalString(args, 'version');
         if ((args.tree === undefined) === (markdown === undefined)) {
           throw new ToolError('give exactly one of tree or markdown');
         }
@@ -109,7 +110,9 @@ export function writeTools(tickets: Tickets, fetcher: typeof fetch = fetch): Too
         }
         const page = markdown === undefined ? treeArg(args.tree) : markdownArg(markdown, slug);
         const fields = { ...page.fields, status: 'draft', slug };
-        const saved = await saveBlocks(api, slug, { body: page.body, fields }, version).catch(
+        // Without a caller version, send the one just checked so a publish in between gets a 409.
+        const base = version ?? doc?.version ?? undefined;
+        const saved = await saveBlocks(api, slug, { body: page.body, fields }, base).catch(
           saveError
         );
         return { ...saved, editUrl: `${origin}/admin/blocks/edit/${slug}` };
@@ -118,9 +121,9 @@ export function writeTools(tickets: Tickets, fetcher: typeof fetch = fetch): Too
     {
       name: 'upload_image',
       description:
-        'Add one image to the media library from a public `url`, or from base64 `data` with ' +
-        'a `filename`. Up to 50 MB. Returns the id and a `figure` directive to put in a ' +
-        'post. For a local file, begin_upload avoids putting the image into the conversation.',
+        'Add one image to the media library from a public `url` (up to 50 MB), or from base64 ' +
+        '`data` with a `filename` for small images only (under about 700 KB). For larger local ' +
+        'files use begin_upload. Returns the id and a `figure` directive to put in a post.',
       inputSchema: {
         type: 'object',
         properties: {
