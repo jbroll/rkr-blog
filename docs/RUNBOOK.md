@@ -625,6 +625,31 @@ Deploying a site.
 - **Old URLs.** `/admin/editor` answers 404, `/admin/view/:slug`
   redirects to the editor, and `/admin` redirects to `/admin/blocks`.
 
+## Claude drafts connector
+
+`code.rkroll.com/mcp` lets Claude read and save draft pages and upload
+images. It cannot publish or delete. It registers only when
+`deploy/sites/code.env` has both of these, which a normal deploy of the
+`code` site carries:
+
+```
+MCP_RESOURCE_URL=https://code.rkroll.com/mcp
+OAUTH_ISSUER=https://auth.rkroll.com
+```
+
+Sign-in goes through `auth.rkroll.com`, so the connector does not work
+while that service is down. No Apache change is needed.
+
+- **Claude Code:**
+  `claude mcp add --transport http code https://code.rkroll.com/mcp`,
+  then authorize in the browser when prompted.
+- **claude.ai:** Settings, Connectors, add a custom connector with the URL
+  `https://code.rkroll.com/mcp`.
+
+Saved pages are always drafts. Publish them from the editor. Large local
+images go through `begin_upload`, which returns a one-time `curl` target
+good for 10 minutes. Restarting the service voids open upload URLs.
+
 ## Comments
 
 ### Spam classifier

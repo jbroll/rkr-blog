@@ -819,6 +819,107 @@ and everything above `opfs.ts` stay on the main thread unchanged.
   missing API. The `onmessage` wiring runs only in e2e through the real
   bundle.
 
+## 8d. MCP drafts connector
+
+A remote MCP server at `/mcp` lets Claude list, read and save draft
+pages and upload images. It cannot publish, unpublish or delete.
+
+### Where it runs
+
+A route plugin under `src/mcp/`, registered by `src/server.ts` only when
+`MCP_RESOURCE_URL`, `OAUTH_ISSUER`, the database and `ADMIN_TOKEN` are
+all set. Sites without those values are unchanged. Apache already proxies
+`/` to the app port, so `/mcp`, `/mcp/upload/*` and
+`/.well-known/oauth-protected-resource` need no vhost change.
+
+Tool handlers call the admin API through `fastify.inject()` with
+`Authorization: Bearer $ADMIN_TOKEN` (`injectFetch` in
+`src/lib/admin-client.ts`). Writes go through the same routes, guard,
+validation and reindexing as the editor and `wp-push`. The MCP layer
+never writes content files or the database. `uploadOriginal` moved from
+`wp-push.ts` to `admin-client.ts`, which both callers use.
+
+### Transport
+
+Streamable HTTP, stateless: no session IDs, no SSE, every response is
+`application/json`. `POST /mcp` takes one JSON-RPC message and handles
+`initialize`, `ping`, `tools/list` and `tools/call`. Notifications get
+202 with no body. `GET` and `DELETE` on `/mcp` return 405. The JSON-RPC
+handling is in `plugin.ts` instead of `@modelcontextprotocol/sdk`, which
+would add express, hono and a dozen more packages for five methods.
+
+`/mcp` and `/mcp/upload/*` skip the CSRF Origin check in `csrf.ts`.
+Neither uses cookies, and Claude's servers send no Origin header. The
+admin auth middleware also skips `/mcp`, so OAuth bearer tokens are not
+counted as failed `ADMIN_TOKEN` logins.
+
+### Auth
+
+`src/mcp/resource-auth.ts` verifies the OAuth access token with `jose`
+against `${OAUTH_ISSUER}/jwks.json`: signature, `iss`, `aud` equal to the
+resource URL (an `aud` array is rejected), `exp`, and a `sub` and
+`client_id`. A missing or failing token gets 401 with
+`WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource"`;
+an invalid token adds `error="invalid_token"`. The metadata document is
+served at that path and at `/.well-known/oauth-protected-resource/mcp`.
+
+The OAuth token never reaches the admin API, which sees only
+`ADMIN_TOKEN`, and `ADMIN_TOKEN` is not accepted on `/mcp`. `/mcp` is
+rate limited to 120 requests a minute per IP and `/mcp/upload/:ticket` to
+30. Each tool call logs the tool name, slug, `sub` and `client_id`.
+Tokens, tickets and page bodies are never logged.
+
+### Block trees as the tool format
+
+Tools read and write block trees. Markdown is a convenience for pages
+flat enough to express it.
+
+- A page on disk is a block file (`content/blocks/*.json`) or a legacy
+  markdown post with no block twin. `GET /admin/drafts/:slug`
+  (`src/routes/admin-drafts.ts`) hides the difference and converts a
+  legacy post with `migratePostToTree`. `GET /admin/drafts.json` lists
+  the post index with a `format` of `blocks` or `markdown`.
+- `get_draft` returns the tree and its `version` (null for a legacy
+  post). It also returns markdown when the tree is flat: only `text`,
+  `figure` and `video` nodes at the top level. `src/lib/tree-markdown.ts`
+  does that conversion, the inverse of `migratePostToTree`, and returns
+  null for any tree with a `grid` or macro node.
+- `save_draft` takes a tree or markdown, forces `fields.status` to
+  `draft` and `fields.slug` to the slug, and posts to
+  `POST /admin/blocks/:slug`. Markdown is converted first, so every save
+  writes a block file. The first save of a legacy post creates its block
+  twin, which then wins over the `.md` file. Grids and macros are written
+  as trees; `list_sections` returns the macro library and the save route
+  validates names and fields.
+- `save_draft` refuses a slug in `RESERVED_SLUGS` or starting with `_`,
+  and a page that counts as published: its block file status is anything
+  but `draft`, or its index row says published. A save therefore never
+  unpublishes anything.
+- Without a `version` argument, `save_draft` sends the version it just
+  read, so a publish between the read and the write returns a conflict.
+  A legacy post has no version until its first save, so that window is
+  open for legacy posts.
+
+### Uploads
+
+`upload_image` takes a `url` or base64 `data` with a `filename`. A `url`
+is fetched with `safeFetch`, which blocks private addresses, capped at
+50 MB. Base64 `data` travels in the JSON body, which has a 1 MB limit,
+so it carries about 700 KB of image.
+
+`begin_upload` covers larger local files. It returns
+`<origin>/mcp/upload/<ticket>`, good for one file and 10 minutes. The
+ticket is 32 random bytes in base64url, held in memory by
+`src/mcp/tickets.ts` and deleted on first use or expiry. A restart drops
+open tickets. The client posts the file as multipart field `file`
+(`curl -F file=@photo.jpg <uploadUrl>`) and gets the same JSON as
+`upload_image`. An unknown, used or expired ticket gets 404, and a file
+over 50 MB gets 413.
+
+Tool errors return as MCP results with `isError: true` and a one-line
+message. Admin API bodies are not passed through, except tree validation
+messages with their node path.
+
 ## 9. CLI: `bin/site-admin`
 
 Subcommand dispatch in `bin/site-admin` itself; per-command handlers

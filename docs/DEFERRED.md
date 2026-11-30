@@ -114,6 +114,11 @@ Format: **item** — _revisit when:_ trigger.
   holder needs to sign in.
 - **Apache fast path for `/video/` derivatives** — `deploy/hooks/apache.build.post.sh` rewrites only `/img/` to `cache/`; video mp4s and posters always proxy through Node. The rules existed in the pre-`deploy.sh` `fly-deploy/apache.conf` (git history before 2026-09-01). _Revisit when:_ video traffic is measurable on the VPS.
 
+## MCP connector
+
+- **`src/mcp/resource-auth.ts` implements token verification with `jose`** — replace it with the simple-oauth resource-server kit; the no-reexports hook means `plugin.ts` wraps the kit instead of the file re-exporting it. _Revisit when:_ the kit ships.
+- **Legacy markdown posts have no version**, so a publish between `save_draft`'s check and its write is not caught. _Revisit when:_ legacy posts are migrated to blocks.
+
 ## Website (marketing site)
 
 - **No app CTA on the landing page** — `website/` ships no "Try it" / sign-up button because the app has no public entry flow. _Revisit when:_ the app gains a public entry/sign-up flow; wire CTAs in `index.html` nav/hero/footer to the app domain.
