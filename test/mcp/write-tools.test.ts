@@ -105,6 +105,16 @@ test('save_draft on a published legacy markdown post is refused and writes nothi
   assert.deepEqual(fs.readdirSync(path.join(root, 'content/blocks')), []);
 });
 
+test('save_draft refuses a legacy post whose file says published but the index says draft', async (t) => {
+  const { root, call } = await setup(t);
+  writePost(root, 'old', 'Old', 'draft');
+  runReindex(root);
+  writePost(root, 'old', 'Old', 'published');
+  const res = await call('save_draft', { slug: 'old', markdown: MD });
+  assert.equal(failure(res), 'old is published; only John can change it');
+  assert.deepEqual(fs.readdirSync(path.join(root, 'content/blocks')), []);
+});
+
 test('save_draft treats version null as absent', async (t) => {
   const { root, call } = await setup(t);
   writePost(root, 'alpha', 'Alpha', 'draft');

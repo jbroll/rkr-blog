@@ -83,7 +83,8 @@ export const tools: Tool[] = [
     name: 'list_sections',
     description:
       'List the macro sections a tree may use: name, label, description, defaults and ' +
-      'fieldSchema. Use these names and fields for macro nodes in save_draft.',
+      'fieldSchema. Use these names for macro nodes in save_draft and put the field values in ' +
+      "the node's `slots`, keyed by fieldSchema key.",
     inputSchema: { type: 'object', properties: {} },
     run: (_args, { api }) => getJson(api, '/admin/blocks/macros')
   }

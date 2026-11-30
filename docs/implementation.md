@@ -836,8 +836,9 @@ Tool handlers call the admin API through `fastify.inject()` with
 `Authorization: Bearer $ADMIN_TOKEN` (`injectFetch` in
 `src/lib/admin-client.ts`). Writes go through the same routes, guard,
 validation and reindexing as the editor and `wp-push`. The MCP layer
-never writes content files or the database. `uploadOriginal` moved from
-`wp-push.ts` to `admin-client.ts`, which both callers use.
+never writes content files or the database. `uploadOriginal` in `wp-push.ts` was
+replaced by `uploadImage` and `saveBlocks` in `admin-client.ts`, which
+`wp-push` and the MCP tools both use.
 
 ### Transport
 
@@ -867,7 +868,7 @@ The OAuth token never reaches the admin API, which sees only
 `ADMIN_TOKEN`, and `ADMIN_TOKEN` is not accepted on `/mcp`. `/mcp` is
 rate limited to 120 requests a minute per IP and `/mcp/upload/:ticket` to
 30. Each tool call logs the tool name, slug, `sub` and `client_id`.
-Tokens, tickets and page bodies are never logged.
+Tokens and page bodies are never logged. Ticket URLs are kept out of the app's request logs. They appear in the web server's access log and on 5xx errors, by which time the ticket is spent.
 
 ### Block trees as the tool format
 

@@ -342,6 +342,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
 
     const adminToken = process.env.ADMIN_TOKEN;
     if (opts.mcp && adminToken) registerMcpRoutes(app, { ...opts.mcp, adminToken });
+    else if (opts.mcp) app.log.warn('MCP endpoint disabled: ADMIN_TOKEN is not set');
 
     if (opts.startWorker !== false) {
       // Concurrency = 1: one render at a time leaves CPU headroom

@@ -81,7 +81,12 @@ export function writeTools(tickets: Tickets, fetcher: typeof fetch = fetch): Too
         'Save a draft from a block tree or from markdown with frontmatter (title required). ' +
         'A new slug makes a new draft. Pass the `version` from get_draft so edits made since ' +
         'are not overwritten. The page is always saved as a draft; published pages are ' +
-        `refused. ${POST_SHAPE}`,
+        'refused. tree is { version: 1, body: BlockNode[], fields: { title, subtitle?, tags? } }. ' +
+        "Nodes: { type: 'text', markdown }; { type: 'figure', slots: { ids: '<id>' } } (also " +
+        "'video'); { type: 'grid', slots: {...}, children: [...] }; { type: 'macro', macro: " +
+        "'<name>', slots: { <fieldSchema keys> } }. Other leaf types: button, list, marquee, " +
+        'accordion, progress, embed. Call get_draft on an existing page to copy its shape. ' +
+        POST_SHAPE,
       inputSchema: {
         type: 'object',
         properties: {

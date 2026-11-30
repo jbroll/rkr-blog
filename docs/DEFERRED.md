@@ -118,6 +118,9 @@ Format: **item** — _revisit when:_ trigger.
 
 - **`src/mcp/resource-auth.ts` implements token verification with `jose`** — replace it with the simple-oauth resource-server kit; the no-reexports hook means `plugin.ts` wraps the kit instead of the file re-exporting it. _Revisit when:_ the kit ships.
 - **Legacy markdown posts have no version**, so a publish between `save_draft`'s check and its write is not caught. _Revisit when:_ legacy posts are migrated to blocks.
+- **An unindexed legacy `.md` (no index row, no block file) reads as a new page**, so `save_draft` creates a draft twin that wins at the next reindex. _Revisit when:_ legacy posts are migrated to blocks.
+- **A 404-then-create race on a brand-new slug**: the save route ignores `baseVersion` when no file exists, so two concurrent creates both succeed and the later one wins. _Revisit when:_ two writers use the connector at once.
+- **50 MB uploads are copied about five times in memory** between download, buffering and the admin API. _Revisit when:_ VPS memory is tight.
 
 ## Website (marketing site)
 

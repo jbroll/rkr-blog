@@ -637,6 +637,10 @@ MCP_RESOURCE_URL=https://code.rkroll.com/mcp
 OAUTH_ISSUER=https://auth.rkroll.com
 ```
 
+`ADMIN_TOKEN` must also be set. Without it the plugin does not register and
+`/mcp` is 404. `auth.rkroll.com` must list `https://code.rkroll.com/mcp` as an
+allowed resource.
+
 Sign-in goes through `auth.rkroll.com`, so the connector does not work
 while that service is down. No Apache change is needed.
 

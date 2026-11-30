@@ -175,7 +175,7 @@ technical details with more figures.
 - `/mcp` and `/mcp/upload/:ticket` are rate limited per IP through
   `@fastify/rate-limit`'s `config.rateLimit`.
 - Each tool call logs the tool name, slug, and the token's `sub` and
-  `client_id`. Tokens, tickets and page bodies are never logged.
+  `client_id`. Tokens and page bodies are never logged. Ticket URLs are kept out of the app's request logs; they appear in the web server's access log and on 5xx errors, by which time the ticket is spent.
 
 ## Testing
 

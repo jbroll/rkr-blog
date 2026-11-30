@@ -84,7 +84,9 @@ export function registerAdminDraftRoutes(
       }
       if (!row) return reply.code(404).send({ error: 'not found' });
       const raw = fs.readFileSync(path.join(siteRoot, row.path), 'utf8');
-      return doc(row.status, null, migratePostToTree(raw));
+      const tree = migratePostToTree(raw);
+      const live = row.status === 'published' || tree.fields?.status !== 'draft';
+      return doc(live ? 'published' : 'draft', null, tree);
     }
   );
 }

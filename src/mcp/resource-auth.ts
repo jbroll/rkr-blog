@@ -1,5 +1,5 @@
-// Stands in for the simple-oauth resource-server kit; keep this exported
-// shape so the file can become a re-export when the kit ships.
+// Stands in for the simple-oauth resource-server kit. When the kit ships,
+// plugin.ts wraps it; the no-reexports hook rules out a re-export here.
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose';
 
 export interface AccessClaims {

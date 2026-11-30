@@ -91,6 +91,10 @@ test('tools/list names the read and write tools', async (t) => {
     assert.equal(typeof tool.description, 'string');
     assert.equal(tool.inputSchema.type, 'object');
   }
+  const desc = (name: string) => listed.find((x: { name: string }) => x.name === name).description;
+  assert.match(desc('save_draft'), /type: 'macro'/);
+  assert.match(desc('save_draft'), /slots: \{ ids/);
+  assert.match(desc('list_sections'), /`slots`/);
 });
 
 test('list_drafts returns drafts only', async (t) => {
