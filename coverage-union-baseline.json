@@ -206,6 +206,7 @@
     "src/lib/tag-source.ts": 100,
     "src/lib/teaser-truncate.ts": 91.3,
     "src/lib/themes.ts": 100,
+    "src/lib/tree-markdown.ts": 100,
     "src/lib/url-safety.ts": 95.03,
     "src/lib/users.ts": 100,
     "src/lib/video-ffmpeg.ts": 99.46,
