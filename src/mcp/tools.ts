@@ -23,10 +23,10 @@ export const POST_SHAPE =
   'figure, which becomes the banner; then two paragraphs on why; then the technical details ' +
   'with more figures.';
 
-const SLUG = /^[a-z0-9-]+$/;
-const slugSchema = { type: 'string', pattern: SLUG.source };
+export const SLUG = /^[a-z0-9-]+$/;
+export const slugSchema = { type: 'string', pattern: SLUG.source };
 
-function slugArg(args: Record<string, unknown>): string {
+export function slugArg(args: Record<string, unknown>): string {
   const { slug } = args;
   if (typeof slug !== 'string' || !SLUG.test(slug)) {
     throw new ToolError(`slug must be a string matching ${SLUG.source}`);
@@ -34,7 +34,7 @@ function slugArg(args: Record<string, unknown>): string {
   return slug;
 }
 
-function optionalString(args: Record<string, unknown>, key: string): string | undefined {
+export function optionalString(args: Record<string, unknown>, key: string): string | undefined {
   const value = args[key];
   if (value !== undefined && typeof value !== 'string')
     throw new ToolError(`${key} must be a string`);

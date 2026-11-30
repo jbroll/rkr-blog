@@ -1,93 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { type TestContext, test } from 'node:test';
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { open } from '../../src/lib/db.ts';
-import { migrate } from '../../src/lib/migrate.ts';
+import { test } from 'node:test';
 import { runReindex } from '../../src/lib/post-index.ts';
-import { createResourceAuth } from '../../src/mcp/resource-auth.ts';
-import type { TokenExchange } from '../../src/routes/auth.ts';
-import { buildApp } from '../../src/server.ts';
+import { tools } from '../../src/mcp/tools.ts';
+import { ADMIN, ISSUER, RESOURCE, setup, writePost } from '../helpers/mcp-app.ts';
 
-const noopAuthExchange: TokenExchange = {
-  authorizationUrl: () => new URL('https://example.com/'),
-  exchange: async () => {
-    throw new Error('not used');
-  }
-};
-
-const ADMIN = 'test-mcp-admin-token';
-const ISSUER = 'https://auth.example.com';
-const RESOURCE = 'https://code.example.com/mcp';
 const METADATA = 'https://code.example.com/.well-known/oauth-protected-resource';
-
-function freshSiteRoot(t: TestContext): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rkr-mcp-'));
-  for (const sub of ['content/posts', 'content/blocks', 'data', 'macros', 'config']) {
-    fs.mkdirSync(path.join(root, sub), { recursive: true });
-  }
-  const db = open(path.join(root, 'data', 'site.db'));
-  migrate(db);
-  db.close();
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  return root;
-}
-
-async function setup(t: TestContext, withMcp = true) {
-  const root = freshSiteRoot(t);
-  const prev = process.env.ADMIN_TOKEN;
-  process.env.ADMIN_TOKEN = ADMIN;
-  t.after(() => {
-    if (prev === undefined) delete process.env.ADMIN_TOKEN;
-    else process.env.ADMIN_TOKEN = prev;
-  });
-  const { publicKey, privateKey } = await generateKeyPair('EdDSA');
-  const jwk = { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'EdDSA' };
-  const auth = createResourceAuth(ISSUER, createLocalJWKSet({ keys: [jwk] }));
-  const token = await new SignJWT({ sub: 'user-1', client_id: 'claude' })
-    .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
-    .setIssuer(ISSUER)
-    .setAudience(RESOURCE)
-    .setExpirationTime('5m')
-    .sign(privateKey);
-  const db = open(path.join(root, 'data', 'site.db'));
-  t.after(() => db.close());
-  const app = await buildApp({
-    siteRoot: root,
-    db,
-    startWorker: false,
-    auth: {
-      exchange: noopAuthExchange,
-      secureCookies: false,
-      allowedOrigins: ['http://localhost']
-    },
-    ...(withMcp ? { mcp: { resource: RESOURCE, issuer: ISSUER, auth } } : {})
-  });
-  t.after(() => app.close());
-  const post = (payload: unknown, bearer: string | null = token) =>
-    app.inject({
-      method: 'POST',
-      url: '/mcp',
-      headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
-      payload: payload as object
-    });
-  const rpc = async (method: string, params?: unknown) => {
-    const res = await post({ jsonrpc: '2.0', id: 1, method, params });
-    assert.equal(res.statusCode, 200, res.body);
-    return res.json();
-  };
-  const call = async (name: string, args: Record<string, unknown> = {}) =>
-    (await rpc('tools/call', { name, arguments: args })).result;
-  return { root, app, post, rpc, call };
-}
-
-const writePost = (root: string, slug: string, title: string, status: string) =>
-  fs.writeFileSync(
-    path.join(root, `content/posts/2026-09-16-${slug}.md`),
-    `---\ntitle: ${title}\nslug: ${slug}\nstatus: ${status}\n---\n\nHello there.\n`
-  );
 
 test('unauthenticated POST /mcp is 401 with resource_metadata challenge', async (t) => {
   const { post } = await setup(t);
@@ -161,14 +80,14 @@ test('POST /mcp with a valid token and no Origin header is not blocked by CSRF',
   assert.equal(res.statusCode, 200, res.body);
 });
 
-test('tools/list names list_drafts, get_draft, list_sections', async (t) => {
+test('tools/list names the read and write tools', async (t) => {
   const { rpc } = await setup(t);
-  const { tools } = (await rpc('tools/list')).result;
+  const listed = (await rpc('tools/list')).result.tools;
   assert.deepEqual(
-    tools.map((x: { name: string }) => x.name),
-    ['list_drafts', 'get_draft', 'list_sections']
+    listed.map((x: { name: string }) => x.name),
+    ['list_drafts', 'get_draft', 'list_sections', 'save_draft', 'upload_image', 'begin_upload']
   );
-  for (const tool of tools) {
+  for (const tool of listed) {
     assert.equal(typeof tool.description, 'string');
     assert.equal(tool.inputSchema.type, 'object');
   }
@@ -287,4 +206,16 @@ test('mcp routes are absent when opts.mcp is not set', async (t) => {
     payload: { jsonrpc: '2.0', id: 1, method: 'ping' }
   });
   assert.equal(rpc.statusCode, 404);
+});
+
+test('an unexpected tool error is JSON-RPC -32603, not an HTML 500', async (t) => {
+  const { rpc } = await setup(t);
+  const sections = tools.find((x) => x.name === 'list_sections');
+  assert.ok(sections);
+  t.mock.method(sections, 'run', async () => {
+    throw new Error('boom');
+  });
+  const res = await rpc('tools/call', { name: 'list_sections', arguments: {} });
+  assert.deepEqual(res.error, { code: -32603, message: 'internal error' });
+  assert.equal(res.id, 1);
 });
