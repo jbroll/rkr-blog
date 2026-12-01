@@ -233,3 +233,39 @@ test('no admin redirect is emitted when APACHE_ADMIN_HOST is unset', () => {
   const conf = runHook(BASE, 'SITE_ROOT=/var/www/rkr-blog');
   assert.ok(!conf.includes('admin|login'));
 });
+
+function vhostBlocks(conf: string): { http: string; https: string } {
+  const https = conf.indexOf('<VirtualHost *:443>');
+  return { http: conf.slice(0, https), https: conf.slice(https) };
+}
+
+function count(text: string, needle: string): number {
+  return text.split(needle).length - 1;
+}
+
+test('the :443 vhost sets HSTS and nosniff once each, the :80 vhost neither', () => {
+  const { http, https } = vhostBlocks(runHook(BASE, 'SITE_ROOT=/var/www/rkr-blog'));
+  assert.equal(count(https, 'Header always set Strict-Transport-Security "max-age=31536000"'), 1);
+  assert.equal(count(https, 'Header always set X-Content-Type-Options "nosniff"'), 1);
+  assert.equal(count(http, 'Strict-Transport-Security'), 0);
+  assert.equal(count(http, 'X-Content-Type-Options'), 0);
+});
+
+test('an empty APACHE_HSTS_MAX_AGE drops HSTS and keeps nosniff', () => {
+  const conf = runHook({ ...BASE, APACHE_HSTS_MAX_AGE: '' }, 'SITE_ROOT=/var/www/rkr-blog');
+  assert.ok(!conf.includes('Strict-Transport-Security'));
+  assert.ok(conf.includes('X-Content-Type-Options "nosniff"'));
+});
+
+test('APACHE_HSTS_MAX_AGE and APACHE_HSTS_INCLUDE_SUBDOMAINS shape the HSTS value', () => {
+  const conf = runHook(
+    { ...BASE, APACHE_HSTS_MAX_AGE: '600', APACHE_HSTS_INCLUDE_SUBDOMAINS: 'yes' },
+    'SITE_ROOT=/var/www/rkr-blog'
+  );
+  assert.ok(conf.includes('Strict-Transport-Security "max-age=600; includeSubDomains"'));
+});
+
+test('APACHE_NOSNIFF=no drops nosniff', () => {
+  const conf = runHook({ ...BASE, APACHE_NOSNIFF: 'no' }, 'SITE_ROOT=/var/www/rkr-blog');
+  assert.ok(!conf.includes('X-Content-Type-Options'));
+});
