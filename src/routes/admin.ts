@@ -15,8 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import fastifyStatic, { type SetHeadersResponse } from '@fastify/static';
-import type { FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { requireOwner, requireUser } from '../lib/auth-middleware.ts';
 import { paths } from '../lib/config.ts';
 import type { Db } from '../lib/db.ts';
@@ -78,9 +78,9 @@ export default async function adminRoutes(
   // already serves /static/* directly with cache headers in production.
   // Service-Worker-Allowed lets sw-admin.js claim scope `/admin/`
   // rather than only the directory it is served from.
-  const setHeaders = (res: SetHeadersResponse, filepath: string): void => {
+  const setHeaders = (reply: FastifyReply, filepath: string): void => {
     if (filepath.endsWith(`${path.sep}site${path.sep}sw-admin.js`)) {
-      res.setHeader('Service-Worker-Allowed', '/admin/');
+      reply.header('Service-Worker-Allowed', '/admin/');
     }
   };
 

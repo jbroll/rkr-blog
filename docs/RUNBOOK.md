@@ -220,7 +220,9 @@ After the cutover, `content/blocks/` is what makes posts readable, and
 4. Pick a `FASTIFY_APP_PORT` no other service on the VPS claims — the
    registry is `/var/lib/deploy.sh/ports`, one file per port named after
    its owner. `deploy.sh` refuses the deploy on a conflict, but only
-   after it has already issued the cert and reloaded Apache.
+   after it has already issued the cert and reloaded Apache. Set
+   `APP_USER` and `APP_GROUP` to the site name in the site conf; the
+   deploy creates the user and owns the code as root.
 5. `DEPLOY_SH_CONF=deploy/sites/<site>.conf ~/src/deploy.sh/deploy.sh init .`
 6. Verify: the unit is active, `https://<domain>/` returns 200, admin
    sign-in works (Google, or the `ADMIN_TOKEN` form on a token-only

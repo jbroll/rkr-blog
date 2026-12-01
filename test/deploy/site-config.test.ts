@@ -78,7 +78,6 @@ test('rkr-blog site config inherits shared settings from common.conf', () => {
   const c = loadConfig('deploy/sites/rkr-blog.conf');
   assert.equal(c.DEPLOY_TYPES, 'letsencrypt apache fastify_app');
   assert.equal(c.REMOTE_USER, 'john');
-  assert.equal(c.FASTIFY_APP_USER, 'www-data');
   assert.equal(c.FASTIFY_APP_BASE_PATH, '/opt');
   assert.equal(c.FASTIFY_APP_DATA_PATH, '/var/www');
 });
@@ -147,5 +146,14 @@ test('every site env file sets SITE_ROOT to /var/www/<APP_NAME>, parsed the way 
   for (const site of SITES) {
     const siteRoot = readEnvKeyAsHookWould(`deploy/sites/${site}.env`, 'SITE_ROOT');
     assert.equal(siteRoot, `/var/www/${site}`);
+  }
+});
+
+test('each site runs as its own user, named after the site', () => {
+  for (const site of ['rkr-blog', 'code', 'stockademade']) {
+    const c = loadConfig(`deploy/sites/${site}.conf`);
+    assert.equal(c.APP_USER, site);
+    assert.equal(c.APP_GROUP, site);
+    assert.equal(c.FASTIFY_APP_USER, undefined);
   }
 });
