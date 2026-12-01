@@ -155,5 +155,6 @@ test('each site runs as its own user, named after the site', () => {
     assert.equal(c.APP_USER, site);
     assert.equal(c.APP_GROUP, site);
     assert.equal(c.FASTIFY_APP_USER, undefined);
+    assert.equal(c.FASTIFY_APP_DIR_MODE, '755');
   }
 });
