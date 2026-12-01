@@ -113,3 +113,10 @@ if [[ "${DEPLOY_IMAGE_EDITOR:-no}" == "yes" ]]; then
 else
   echo "  fastify_app.build.post: image-editor PWA skipped (DEPLOY_IMAGE_EDITOR != yes)"
 fi
+
+# --- Source maps stay off the host ------------------------------------------
+# build:admin and build:site keep --sourcemap for test/e2e/coverage-config.ts,
+# but the maps carry sourcesContent and static/ is served publicly. node_app's
+# rsync --delete then removes any .map a past deploy left under /opt/<app>.
+find "$TMP_DIR/app" -type f -name '*.map' -delete
+echo "  fastify_app.build.post: removed source maps from the shipped tree"

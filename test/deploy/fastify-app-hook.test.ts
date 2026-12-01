@@ -175,3 +175,16 @@ test('the image-editor PWA is staged only when the site opts in', () => {
   );
   assert.equal(fs.existsSync(path.join(tmp, 'app/image-editor')), false);
 });
+
+test('hook removes source maps from the shipped tree and keeps the bundles', () => {
+  const { tmp, run } = runHook({
+    siteEnvContents: 'SITE_ROOT=/var/www/rkr-blog\n',
+    secretsFileContents: 'ADMIN_TOKEN=x\n'
+  });
+  const adminDir = path.join(tmp, 'app/static/admin');
+  fs.mkdirSync(adminDir, { recursive: true });
+  fs.writeFileSync(path.join(adminDir, 'settings-page.js'), 'x');
+  fs.writeFileSync(path.join(adminDir, 'settings-page.js.map'), '{}');
+  run();
+  assert.deepEqual(fs.readdirSync(adminDir), ['settings-page.js']);
+});

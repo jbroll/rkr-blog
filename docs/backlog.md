@@ -17,7 +17,6 @@ Build hygiene, security, video, the WordPress permalink redirect and the dump co
 - [x] **Integration OAuth PKCE verifier in browser cookie** — gdrive + onedrive store `code_verifier` in JSON cookie; `state` not bound to `userId`. Auth flow already server-side (`auth.ts#pendingFlows`). Mirror that pattern. (`DEFERRED.md: Security`)
 - [ ] **Multi-tenant deployability gaps** — no infra rate-limit (only in-process `@fastify/rate-limit`), in-process PKCE state, no auth-write logging. (`DEFERRED.md: Security`)
 - [x] **CSRF `publicOnlyOrigins` + `isAdminPath` edge** — `src/lib/csrf.ts:82` lowercases + collapses slashes; verify against Fastify's normalized `request.url` vs raw URL so `/Admin//settings` cannot bypass `publicOnly` confinement. Audit + add test.
-- [ ] **Admin and site bundles ship source maps with `sourcesContent`** — `build:admin` and `build:site` pass `--sourcemap` to esbuild, and `static/` ships whole, so `/static/admin/*.js.map` and `/static/site/*.js.map` answer 200 with the sources. Drop the flag from both scripts, or exclude `*.map` from what the deploy ships. Check that the e2e coverage run does not read them first.
 
 ## 2. Data integrity & image pipeline
 
