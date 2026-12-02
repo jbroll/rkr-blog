@@ -44,6 +44,7 @@ import adminRoutes from './routes/admin.ts';
 import { registerAdminBlockRoutes } from './routes/admin-blocks.ts';
 import type { UrlFetcher } from './routes/admin-import-url.ts';
 import authRoutes, { type TokenExchange } from './routes/auth.ts';
+import emailAuthRoutes from './routes/auth-email.ts';
 import { registerBlockRoutes as blockRoutes } from './routes/blocks.ts';
 import integrationsGdriveRoutes, { type DriveTokenExchange } from './routes/integrations-gdrive.ts';
 import integrationsGphotosRoutes, {
@@ -243,6 +244,10 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       ...(opts.auth.tokenLoginRateMax !== undefined
         ? { tokenLoginRateMax: opts.auth.tokenLoginRateMax }
         : {}),
+      secureCookies: opts.auth.secureCookies ?? true
+    });
+    await app.register(emailAuthRoutes, {
+      db: opts.db,
       secureCookies: opts.auth.secureCookies ?? true
     });
     // Picker integration routes (gated behind auth via requireUser).

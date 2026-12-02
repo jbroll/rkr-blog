@@ -276,6 +276,20 @@ Two guards worth knowing when a login is rejected:
   (`email already linked to another provider`). Cross-provider linking
   has no UI yet.
 
+### Sign in with email
+
+When `EMAIL_SIGNIN_ISSUER` is set (the `deploy/sites/*.env` files set it to
+`https://auth.rkroll.com`), `/login` offers "Sign in with email". The
+address auth.rkroll.com verifies goes through the same allowlist as Google:
+an existing user is signed in, a new address needs an invite, anything else
+gets a 403. The site also serves `/.well-known/oauth-client.json` and
+`/.well-known/oauth-user-check`, so its origin must be in auth.rkroll.com's
+`origins`. Unset, there is no button and no `.well-known` route.
+
+The auth.rkroll.com client kit is vendored in `src/vendor/simple-oauth-kit/`.
+Refresh it with `cp ../simple-oauth/kit/* src/vendor/simple-oauth-kit/`;
+`test/lib/vendor-kit.test.ts` fails when the copies drift from that source.
+
 ## Reset → seed → walk
 
 The end-to-end "wipe a site, repopulate from a WordPress source, verify

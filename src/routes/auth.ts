@@ -269,9 +269,13 @@ export default async function authRoutes(
   // (POSTs aren't intercepted anyway).
   fastify.get('/login', async (_req, reply) => {
     const adminTokenAvailable = !!process.env.ADMIN_TOKEN;
-    return reply
-      .type('text/html; charset=utf-8')
-      .send(renderLoginPage({ adminTokenAvailable, googleAvailable: !!exchange }));
+    return reply.type('text/html; charset=utf-8').send(
+      renderLoginPage({
+        adminTokenAvailable,
+        googleAvailable: !!exchange,
+        emailAvailable: !!process.env.EMAIL_SIGNIN_ISSUER
+      })
+    );
   });
 
   // Failed-attempts ceiling — `@fastify/rate-limit` would count
@@ -346,7 +350,7 @@ export default async function authRoutes(
  * the *next* navigation also bypasses the now-stale SWR entries
  * for the canonical URLs. Defensive: if `target` already has a
  * query string, append with & instead of ?. */
-function authBust(target: string, kind: 'login' | 'logout'): string {
+export function authBust(target: string, kind: 'login' | 'logout'): string {
   const sep = target.includes('?') ? '&' : '?';
   return `${target}${sep}_rkr=${kind}`;
 }
@@ -358,7 +362,12 @@ interface CookieAttrs {
   secure: boolean;
 }
 
-function setCookie(reply: FastifyReply, name: string, value: string, attrs: CookieAttrs): void {
+export function setCookie(
+  reply: FastifyReply,
+  name: string,
+  value: string,
+  attrs: CookieAttrs
+): void {
   reply.setCookie(name, value, {
     httpOnly: true,
     secure: attrs.secure,
@@ -368,7 +377,7 @@ function setCookie(reply: FastifyReply, name: string, value: string, attrs: Cook
   });
 }
 
-function clearCookie(reply: FastifyReply, name: string, attrs: { secure: boolean }): void {
+export function clearCookie(reply: FastifyReply, name: string, attrs: { secure: boolean }): void {
   reply.clearCookie(name, {
     httpOnly: true,
     secure: attrs.secure,
@@ -377,7 +386,7 @@ function clearCookie(reply: FastifyReply, name: string, attrs: { secure: boolean
   });
 }
 
-function readCookie(req: FastifyRequest, name: string): string | undefined {
+export function readCookie(req: FastifyRequest, name: string): string | undefined {
   return (req.cookies as Record<string, string | undefined> | undefined)?.[name];
 }
 
@@ -388,10 +397,18 @@ function readCookie(req: FastifyRequest, name: string): string | undefined {
 // which is what was causing the "page reformats" flash on reload.
 // The page lives at /login (not /admin/login) so the public SW
 // caches it like any other anonymous route, no carve-out needed.
-function renderLoginPage(opts: { adminTokenAvailable: boolean; googleAvailable: boolean }): string {
+function renderLoginPage(opts: {
+  adminTokenAvailable: boolean;
+  googleAvailable: boolean;
+  emailAvailable: boolean;
+}): string {
   const site = siteConfig();
   const googleLink = opts.googleAvailable
     ? `<a class="google" href="/admin/auth/google/start">Sign in with Google</a>
+<hr/>`
+    : '';
+  const emailLink = opts.emailAvailable
+    ? `<a class="google" href="/admin/auth/email/start">Sign in with email</a>
 <hr/>`
     : '';
   const tokenForm = opts.adminTokenAvailable
@@ -441,6 +458,7 @@ form button { padding: 0.5rem 1rem; font: inherit;
 <main>
 <h1>Sign in to ${escapeText(site.title)}</h1>
 ${googleLink}
+${emailLink}
 ${tokenForm}
 </main>
 </body>

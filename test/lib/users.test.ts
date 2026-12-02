@@ -14,6 +14,7 @@ import {
   listUsers,
   NotInvitedError,
   removeInvite,
+  signInByEmail,
   touchLastSeen,
   userCount
 } from '../../src/lib/users.ts';
@@ -230,6 +231,64 @@ test('touchLastSeen updates the user row', () => {
     const u = findOrCreateOAuthUser(db, { provider: 'google', sub: 'g-1', email: 'a@x.com' });
     touchLastSeen(db, u.id, '2030-01-01T00:00:00Z');
     assert.equal(findUserById(db, u.id)?.last_seen_at, '2030-01-01T00:00:00Z');
+  } finally {
+    db.close();
+  }
+});
+
+test('signInByEmail signs in an existing user and records the email account once', () => {
+  const db = freshDb();
+  try {
+    inviteEmail(db, 'dup@example.com', 'owner');
+    const first = signInByEmail(db, 'Dup@Example.com');
+    assert.equal(first.email, 'dup@example.com');
+    assert.equal(signInByEmail(db, 'dup@example.com').id, first.id);
+    const rows = db.prepare("SELECT * FROM oauth_accounts WHERE provider = 'email'").all();
+    assert.equal(rows.length, 1);
+  } finally {
+    db.close();
+  }
+});
+
+test('signInByEmail links an existing user from another provider', () => {
+  const db = freshDb();
+  try {
+    inviteEmail(db, 'g@example.com', 'editor');
+    const google = findOrCreateOAuthUser(db, {
+      provider: 'google',
+      sub: 'gsub',
+      email: 'g@example.com',
+      displayName: null
+    });
+    assert.equal(signInByEmail(db, 'G@example.com').id, google.id);
+    const rows = db
+      .prepare("SELECT user_id FROM oauth_accounts WHERE provider = 'email' AND provider_sub = ?")
+      .all('g@example.com');
+    assert.equal(rows.length, 1);
+  } finally {
+    db.close();
+  }
+});
+
+test('signInByEmail creates a user for an invite stored in mixed case', () => {
+  const db = freshDb();
+  try {
+    db.prepare("INSERT INTO allowed_emails (email, role, invited_at) VALUES (?, 'editor', ?)").run(
+      'New@Example.com',
+      new Date().toISOString()
+    );
+    const user = signInByEmail(db, 'new@example.com');
+    assert.equal(user.role, 'editor');
+    assert.equal(findUserByEmail(db, 'new@example.com')?.id, user.id);
+  } finally {
+    db.close();
+  }
+});
+
+test('signInByEmail throws NotInvitedError for an unlisted email', () => {
+  const db = freshDb();
+  try {
+    assert.throws(() => signInByEmail(db, 'nobody@example.com'), NotInvitedError);
   } finally {
     db.close();
   }

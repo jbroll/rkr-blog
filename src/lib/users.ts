@@ -146,7 +146,9 @@ export function listInvites(db: Db): AllowedEmail[] {
 
 export function isAllowed(db: Db, email: string): AllowedEmail | undefined {
   return db
-    .prepare<AllowedEmail>('SELECT email, role, invited_at FROM allowed_emails WHERE email = ?')
+    .prepare<AllowedEmail>(
+      'SELECT email, role, invited_at FROM allowed_emails WHERE lower(email) = ?'
+    )
     .get(normalizeEmail(email));
 }
 
@@ -240,4 +242,22 @@ export function findOrCreateOAuthUser(db: Db, identity: OAuthIdentity): User {
   });
 
   return create();
+}
+
+/**
+ * Sign in a verified email from auth.rkroll.com. An existing user with that
+ * email gets an `email` oauth_accounts row if it lacks one; a new email must
+ * be on the allowlist (NotInvitedError otherwise).
+ */
+export function signInByEmail(db: Db, email: string): User {
+  const e = normalizeEmail(email);
+  const existing = findUserByEmail(db, e);
+  if (!existing) {
+    return findOrCreateOAuthUser(db, { provider: 'email', sub: e, email: e, displayName: null });
+  }
+  db.prepare(
+    'INSERT OR IGNORE INTO oauth_accounts (provider, provider_sub, user_id, created_at) VALUES (?, ?, ?, ?)'
+  ).run('email', e, existing.id, new Date().toISOString());
+  touchLastSeen(db, existing.id);
+  return existing;
 }

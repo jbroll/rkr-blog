@@ -10,3 +10,7 @@ packages/image-edit/src/core/sidecar-types.ts
 src/admin/opfs-worker-msg.ts
 src/lib/wp-import-types.ts
 src/lib/image-map.ts
+
+# Vendored copy of ../simple-oauth/kit, byte-for-byte; covered upstream and by test/lib/vendor-kit.test.ts drift check.
+src/vendor/simple-oauth-kit/email-sign-in.js
+src/vendor/simple-oauth-kit/resource-server.js
