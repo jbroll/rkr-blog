@@ -17,7 +17,6 @@
       "apps/*/src/**/*.ts",
       "bin/server.js",
       "bin/site-admin",
-      "!src/vendor",
       "!!**/.claude",
       "!!**/.claire"
     ]

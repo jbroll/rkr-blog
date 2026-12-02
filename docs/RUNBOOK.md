@@ -286,9 +286,10 @@ gets a 403. The site also serves `/.well-known/oauth-client.json` and
 `/.well-known/oauth-user-check`, so its origin must be in auth.rkroll.com's
 `origins`. Unset, there is no button and no `.well-known` route.
 
-The auth.rkroll.com client kit is vendored in `src/vendor/simple-oauth-kit/`.
-Refresh it with `cp ../simple-oauth/kit/* src/vendor/simple-oauth-kit/`;
-`test/lib/vendor-kit.test.ts` fails when the copies drift from that source.
+The auth.rkroll.com client kit is the `simple-oauth` git dependency, pinned
+to a commit in `package.json`. Bump it by changing the hash and running
+`npm install`. `.npmrc` sets `allow-git=all`, which npm 12 needs to install it;
+the deploy ships `.npmrc` and the box needs `git`.
 
 ## Reset → seed → walk
 

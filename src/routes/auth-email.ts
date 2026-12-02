@@ -11,15 +11,14 @@ import { createHash } from 'node:crypto';
 import cookiePlugin from '@fastify/cookie';
 import { generateCodeVerifier, generateState } from 'arctic';
 import type { FastifyInstance } from 'fastify';
-
+import { verifyAccessToken } from 'simple-oauth/kit';
+import { emailSignIn } from 'simple-oauth/kit/email-sign-in';
 import { adminBaseUrl } from '../lib/config.ts';
 import type { Db } from '../lib/db.ts';
 import { safeErr } from '../lib/safe-err.ts';
 import { SESSION_COOKIE_NAME as SESSION_COOKIE } from '../lib/session-constants.ts';
 import { createSession } from '../lib/sessions.ts';
 import { findUserByEmail, isAllowed, NotInvitedError, signInByEmail } from '../lib/users.ts';
-import { emailSignIn } from '../vendor/simple-oauth-kit/email-sign-in.js';
-import { verifyAccessToken } from '../vendor/simple-oauth-kit/resource-server.js';
 import { authBust, clearCookie, readCookie, setCookie } from './auth.ts';
 
 const OAUTH_STATE_COOKIE = 'rkr_oauth_state';

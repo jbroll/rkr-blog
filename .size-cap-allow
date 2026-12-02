@@ -3,5 +3,3 @@ src/routes/integrations-onedrive.ts
 # same shape as the gdrive/onedrive integrations (shared OAuth-callback
 # extraction would bring all three under the cap; until then, allowed)
 src/routes/integrations-gphotos.ts
-# vendored byte-for-byte from simple-oauth/kit
-src/vendor/
