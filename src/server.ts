@@ -40,6 +40,7 @@ import { migrate } from './lib/migrate.ts';
 import { setPublicSecurityHeaders } from './lib/security-headers.ts';
 import { serverAssets } from './lib/site-assets.ts';
 import { loadChrome } from './lib/site-chrome.ts';
+import { findUserByEmail, isAllowed } from './lib/users.ts';
 import { registerMcpRoutes } from './mcp/plugin.ts';
 import type { ResourceAuth } from './mcp/resource-auth.ts';
 import adminRoutes from './routes/admin.ts';
@@ -341,8 +342,14 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
     });
 
     const adminToken = process.env.ADMIN_TOKEN;
-    if (opts.mcp && adminToken) registerMcpRoutes(app, { ...opts.mcp, adminToken });
-    else if (opts.mcp) app.log.warn('MCP endpoint disabled: ADMIN_TOKEN is not set');
+    if (opts.mcp && adminToken) {
+      const db = opts.db;
+      registerMcpRoutes(app, {
+        ...opts.mcp,
+        adminToken,
+        isAllowed: (email: string) => !!findUserByEmail(db, email) || !!isAllowed(db, email)
+      });
+    } else if (opts.mcp) app.log.warn('MCP endpoint disabled: ADMIN_TOKEN is not set');
 
     if (opts.startWorker !== false) {
       // Concurrency = 1: one render at a time leaves CPU headroom

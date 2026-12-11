@@ -642,7 +642,10 @@ OAUTH_ISSUER=https://auth.rkroll.com
 allowed resource.
 
 Sign-in goes through `auth.rkroll.com`, so the connector does not work
-while that service is down. No Apache change is needed.
+while that service is down. No Apache change is needed. Each address
+authorizes against the site's invite allowlist (`bin/site-admin user
+invite`), asked at `/.well-known/oauth-user-check/mcp`; an uninvited
+address gets `access_denied` and no sign-in email.
 
 - **Claude Code:**
   `claude mcp add --transport http code https://code.rkroll.com/mcp`,

@@ -863,6 +863,11 @@ resource URL (an `aud` array is rejected), `exp`, and a `sub` and
 `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource"`;
 an invalid token adds `error="invalid_token"`. The metadata document is
 served at that path and at `/.well-known/oauth-protected-resource/mcp`.
+The auth server asks the app whether an email may use the resource at
+`/.well-known/oauth-user-check/mcp`, answered from the same invite
+allowlist as Google and email sign-in. With no answer it sends no
+sign-in email and denies authorize and refresh, so the connector flow
+cannot succeed without this route.
 
 The OAuth token never reaches the admin API, which sees only
 `ADMIN_TOKEN`, and `ADMIN_TOKEN` is not accepted on `/mcp`. `/mcp` is

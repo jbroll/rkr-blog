@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { userCheckHandler, userCheckUrl } from 'simple-oauth/kit';
 import { AdminApiError, injectFetch } from '../lib/admin-client.ts';
 import { parseBearerToken } from '../lib/bearer.ts';
 import { type AccessClaims, createResourceAuth, type ResourceAuth } from './resource-auth.ts';
@@ -11,6 +12,12 @@ export interface McpOpts {
   issuer: string;
   auth?: ResourceAuth;
   adminToken: string;
+  /**
+   * Invite-allowlist predicate. When set, the auth server's user check for
+   * this resource is answered from it; without it the server sends no
+   * sign-in email and denies authorize and refresh.
+   */
+  isAllowed?: (email: string) => boolean | Promise<boolean>;
 }
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -92,6 +99,19 @@ export function registerMcpRoutes(app: FastifyInstance, opts: McpOpts): void {
   const metadata = async () => auth.protectedResourceMetadata(opts.resource);
   app.get('/.well-known/oauth-protected-resource', metadata);
   app.get('/.well-known/oauth-protected-resource/mcp', metadata);
+
+  if (opts.isAllowed) {
+    const userCheck = userCheckHandler({
+      resource: opts.resource,
+      issuer: opts.issuer,
+      isAllowed: opts.isAllowed
+    });
+    const checkPath = new URL(userCheckUrl(opts.resource)).pathname;
+    app.get(checkPath, async (req, reply) => {
+      reply.hijack();
+      if (!userCheck(req.raw, reply.raw)) reply.raw.writeHead(404).end();
+    });
+  }
 
   app.route({
     method: ['GET', 'DELETE'],
