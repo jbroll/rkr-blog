@@ -98,19 +98,41 @@ export async function registerAuthMiddleware(app: FastifyInstance, db: Db): Prom
 /**
  * preHandler that 401s if no user is present. Use on `/admin/*` routes
  * that should not be reachable without a session.
+ *
+ * A logged-out browser navigation (GET with text/html in Accept) 302s to
+ * /login instead: raw JSON is for API clients (fetch and curl send a
+ * wildcard Accept), while a person following a deep link needs the
+ * sign-in page. POSTs keep the 401 so logged-out form and fetch callers
+ * see the machine-readable error.
  */
 export async function requireUser(req: FastifyRequest, reply: FastifyReply): Promise<void> {
   if (!req.user) {
+    if (req.method === 'GET' && acceptsHtml(req.headers.accept)) {
+      reply.redirect('/login', 302);
+      return;
+    }
     reply.code(401).send({ error: 'authentication required' });
   }
 }
 
 export async function requireOwner(req: FastifyRequest, reply: FastifyReply): Promise<void> {
   if (!req.user) {
+    if (req.method === 'GET' && acceptsHtml(req.headers.accept)) {
+      reply.redirect('/login', 302);
+      return;
+    }
     reply.code(401).send({ error: 'authentication required' });
     return;
   }
   if (req.user.role !== 'owner') {
     reply.code(403).send({ error: 'owner role required' });
   }
+}
+
+/** True when the Accept header lists text/html (browser page navigation). */
+function acceptsHtml(accept: string | undefined): boolean {
+  if (!accept) return false;
+  return accept
+    .split(',')
+    .some((entry) => entry.split(';')[0]?.trim().toLowerCase() === 'text/html');
 }
