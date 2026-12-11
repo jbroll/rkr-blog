@@ -42,7 +42,8 @@ SITE_ROOT=$HOME/site bin/site-admin init
    Shell (~110 MB) into the Playwright cache. Required for
    `npm run test:e2e`. Skipped on second run.
 3. **`npm run hooks:install`** — runs `lefthook install`, wiring up
-   the pre-commit gate. The gate itself is defined in
+   the pre-commit gate. Lefthook is installed once for all repos with
+   `npm install -g lefthook`. The gate itself is defined in
    `lefthook.yml` (pulled from the org-hooks `sci-tiered` profile,
    with local knobs in `lefthook-rc.sh`): a fast local tier (hygiene,
    secrets, format-lint, duplicate-type, no-reexports, size caps),
