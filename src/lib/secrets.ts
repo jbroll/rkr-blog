@@ -20,9 +20,8 @@ export function secretKeyPath(siteRoot: string): string {
 
 /**
  * Ensure $SITE_ROOT/data/secret.key exists. Generates 32 random bytes and
- * writes them with mode 0600 if absent. Idempotent.
- *
- * @returns true if a new key was generated, false if it already existed.
+ * writes them with mode 0600 if absent. Idempotent. Returns true only when a
+ * new key was generated.
  */
 export function ensureSecretKey(siteRoot: string): boolean {
   const file = secretKeyPath(siteRoot);

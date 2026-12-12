@@ -47,9 +47,8 @@ function tmpAgedOut(mtimeMs: number, minAgeMs: number): boolean {
   return Math.floor(mtimeMs) <= Date.now() - minAgeMs;
 }
 
-/** Exposed for tests. Returns counts.
- * @param tmpMinAgeMs Minimum age for a .tmp file to be deleted (default 10 min).
- *   Tests pass 0 to delete immediately. */
+/** Exposed for tests. Returns counts. A .tmp file is deleted once it is
+ * tmpMinAgeMs old (default 10 min); tests pass 0 to delete immediately. */
 export async function runGc(
   siteRoot: string,
   { tmpMinAgeMs = 10 * 60 * 1000 }: { tmpMinAgeMs?: number } = {}
