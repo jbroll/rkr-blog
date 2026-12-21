@@ -33,6 +33,18 @@ type Method = (params: Params, claims: AccessClaims, ctx: ToolContext) => unknow
 const isObject = (v: unknown): v is Params =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+const verifyToken = async (
+  token: string,
+  resource: string,
+  issuer: string
+): Promise<AccessClaims> => {
+  const claims = await verifyAccessToken(token, resource, issuer);
+  if (typeof claims.sub !== 'string' || typeof claims.client_id !== 'string') {
+    throw new Error('access token lacks sub or client_id');
+  }
+  return claims;
+};
+
 const textResult = (text: string, isError?: true) => ({
   content: [{ type: 'text', text }],
   ...(isError ? { isError } : {})
@@ -139,12 +151,10 @@ export function registerMcpRoutes(app: FastifyInstance, opts: McpOpts): void {
       const claims =
         token === undefined
           ? undefined
-          : await verifyAccessToken(token, opts.resource, opts.issuer).catch(
-              (err: Error & { code?: string }) => {
-                req.log.warn({ name: err.name, code: err.code }, 'mcp token rejected');
-                return undefined;
-              }
-            );
+          : await verifyToken(token, opts.resource, opts.issuer).catch((err: Error) => {
+              req.log.warn({ name: err.name, message: err.message }, 'mcp token rejected');
+              return undefined;
+            });
       if (!claims) {
         const error = token === undefined ? undefined : 'invalid_token';
         const challenge = `Bearer resource_metadata="${metadataUrl}"${error ? `, error="${error}"` : ''}`;

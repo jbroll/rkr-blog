@@ -226,7 +226,7 @@
     "src/lib/wp-source.ts": 100,
     "src/lib/wp-sqlite-images.ts": 100,
     "src/lib/wp-sqlite.ts": 100,
-    "src/mcp/plugin.ts": 98.55,
+    "src/mcp/plugin.ts": 98.62,
     "src/mcp/tickets.ts": 100,
     "src/mcp/tools.ts": 98.9,
     "src/mcp/write-tools.ts": 98.84,

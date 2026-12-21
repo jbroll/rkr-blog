@@ -57,15 +57,16 @@ export async function setup(t: TestContext, withMcp = true, logs?: string[]) {
   const issuer = `http://127.0.0.1:${(jwks.address() as AddressInfo).port}`;
   const signToken = async (
     claims: JWTPayload = { sub: 'user-1', client_id: 'claude' },
-    opts: { typ?: string | null } = {}
+    opts: { typ?: string | null; aud?: string | string[]; iss?: string; exp?: string | number } = {}
   ) => {
     const header: { alg: string; kid: string; typ?: string } = { alg: 'EdDSA', kid: 'k1' };
     if (opts.typ !== null) header.typ = opts.typ ?? 'at+jwt';
     return new SignJWT(claims)
       .setProtectedHeader(header)
-      .setIssuer(issuer)
-      .setAudience(RESOURCE)
-      .setExpirationTime('5m')
+      .setIssuer(opts.iss ?? issuer)
+      .setAudience(opts.aud ?? RESOURCE)
+      .setIssuedAt()
+      .setExpirationTime(opts.exp ?? '5m')
       .sign(privateKey);
   };
   const token = await signToken();

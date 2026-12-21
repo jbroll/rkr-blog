@@ -829,8 +829,9 @@ pages and upload images. It cannot publish, unpublish or delete.
 A route plugin under `src/mcp/`, registered by `src/server.ts` only when
 `MCP_RESOURCE_URL`, `OAUTH_ISSUER`, the database and `ADMIN_TOKEN` are
 all set. Sites without those values are unchanged. Apache already proxies
-`/` to the app port, so `/mcp`, `/mcp/upload/*` and
-`/.well-known/oauth-protected-resource` need no vhost change.
+`/` to the app port, so `/mcp`, `/mcp/upload/*`,
+`/.well-known/oauth-protected-resource` and
+`/.well-known/oauth-protected-resource/mcp` need no vhost change.
 
 Tool handlers call the admin API through `fastify.inject()` with
 `Authorization: Bearer $ADMIN_TOKEN` (`injectFetch` in
@@ -859,7 +860,8 @@ counted as failed `ADMIN_TOKEN` logins.
 The `simple-oauth` resource-server kit (`simple-oauth/kit`) verifies the
 OAuth access token against `${OAUTH_ISSUER}/jwks.json`: EdDSA signature
 with `typ: at+jwt`, `iss`, `aud` equal to the resource URL (an `aud` array
-is rejected) and `exp`. A missing or failing token gets 401 with
+is rejected), `exp`, and string `sub` and `client_id` claims. A missing or
+failing token gets 401 with
 `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`;
 an invalid token adds `error="invalid_token"`. The metadata document is
 served at that path and at `/.well-known/oauth-protected-resource`.

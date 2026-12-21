@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { generateKeyPair, SignJWT } from 'jose';
 import { runReindex } from '../../src/lib/post-index.ts';
 import { tools } from '../../src/mcp/tools.ts';
 import { ADMIN, RESOURCE, setup, writePost } from '../helpers/mcp-app.ts';
@@ -36,6 +37,76 @@ test('a token without typ at+jwt is 401', async (t) => {
     res.headers['www-authenticate'],
     `Bearer resource_metadata="${METADATA}", error="invalid_token"`
   );
+});
+
+type Post = Awaited<ReturnType<typeof setup>>['post'];
+
+const rejectsToken = async (post: Post, bearer: string, label: string) => {
+  const res = await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, bearer);
+  assert.equal(res.statusCode, 401, label);
+  assert.equal(
+    res.headers['www-authenticate'],
+    `Bearer resource_metadata="${METADATA}", error="invalid_token"`,
+    label
+  );
+};
+
+test('a token without sub is 401', async (t) => {
+  const { post, signToken } = await setup(t);
+  await rejectsToken(post, await signToken({ client_id: 'claude' }), 'missing sub');
+});
+
+test('a token without client_id is 401', async (t) => {
+  const { post, signToken } = await setup(t);
+  await rejectsToken(post, await signToken({ sub: 'user-1' }), 'missing client_id');
+});
+
+test('a token for another audience is 401', async (t) => {
+  const { post, signToken } = await setup(t);
+  await rejectsToken(post, await signToken(undefined, { aud: 'https://other/mcp' }), 'other aud');
+});
+
+test('a token with an aud array is 401', async (t) => {
+  const { post, signToken } = await setup(t);
+  await rejectsToken(
+    post,
+    await signToken(undefined, { aud: [RESOURCE, 'https://other'] }),
+    'aud array'
+  );
+});
+
+test('a token from another issuer is 401', async (t) => {
+  const { post, signToken } = await setup(t);
+  await rejectsToken(post, await signToken(undefined, { iss: 'https://evil' }), 'other iss');
+});
+
+test('an expired token is 401', async (t) => {
+  const { post, signToken } = await setup(t);
+  const past = Math.floor(Date.now() / 1000) - 60;
+  await rejectsToken(post, await signToken(undefined, { exp: past }), 'expired');
+});
+
+test('a token signed by another key is 401', async (t) => {
+  const { post, issuer } = await setup(t);
+  const other = await generateKeyPair('EdDSA');
+  const token = await new SignJWT({ sub: 'user-1', client_id: 'claude' })
+    .setProtectedHeader({ alg: 'EdDSA', kid: 'k1', typ: 'at+jwt' })
+    .setIssuer(issuer)
+    .setAudience(RESOURCE)
+    .setExpirationTime('5m')
+    .sign(other.privateKey);
+  await rejectsToken(post, token, 'wrong key');
+});
+
+test('an HS256 token is 401', async (t) => {
+  const { post, issuer } = await setup(t);
+  const token = await new SignJWT({ sub: 'user-1', client_id: 'claude' })
+    .setProtectedHeader({ alg: 'HS256', kid: 'k1', typ: 'at+jwt' })
+    .setIssuer(issuer)
+    .setAudience(RESOURCE)
+    .setExpirationTime('5m')
+    .sign(new TextEncoder().encode('x'.repeat(32)));
+  await rejectsToken(post, token, 'HS256');
 });
 
 test('repeated OAuth calls to /mcp do not trip the admin bearer throttle', async (t) => {
