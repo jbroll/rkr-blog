@@ -1,8 +1,14 @@
 import type { FastifyInstance } from 'fastify';
-import { userCheckHandler, userCheckUrl } from 'simple-oauth/kit';
+import {
+  type AccessClaims,
+  protectedResourceHandler,
+  protectedResourceMetadataUrl,
+  userCheckHandler,
+  userCheckUrl,
+  verifyAccessToken
+} from 'simple-oauth/kit';
 import { AdminApiError, injectFetch } from '../lib/admin-client.ts';
 import { parseBearerToken } from '../lib/bearer.ts';
-import { type AccessClaims, createResourceAuth, type ResourceAuth } from './resource-auth.ts';
 import { createTickets } from './tickets.ts';
 import { POST_SHAPE, SLUG, type Tool, type ToolContext, ToolError, tools } from './tools.ts';
 import { ingest, MAX_UPLOAD_BYTES, writeTools } from './write-tools.ts';
@@ -10,7 +16,6 @@ import { ingest, MAX_UPLOAD_BYTES, writeTools } from './write-tools.ts';
 export interface McpOpts {
   resource: string;
   issuer: string;
-  auth?: ResourceAuth;
   adminToken: string;
   /**
    * Invite-allowlist predicate. When set, the auth server's user check for
@@ -89,16 +94,22 @@ const rpcMethods = (all: Tool[]) =>
   ]);
 
 export function registerMcpRoutes(app: FastifyInstance, opts: McpOpts): void {
-  const auth = opts.auth ?? createResourceAuth(opts.issuer);
   const origin = new URL(opts.resource).origin;
-  const metadataUrl = `${origin}/.well-known/oauth-protected-resource`;
+  const metadataUrl = protectedResourceMetadataUrl(opts.resource);
   const api = { fetcher: injectFetch(app), base: 'http://localhost', token: opts.adminToken };
   const tickets = createTickets();
   const methods = rpcMethods([...tools, ...writeTools(tickets)]);
 
-  const metadata = async () => auth.protectedResourceMetadata(opts.resource);
-  app.get('/.well-known/oauth-protected-resource', metadata);
-  app.get('/.well-known/oauth-protected-resource/mcp', metadata);
+  const metadata = protectedResourceHandler({ resource: opts.resource, issuer: opts.issuer });
+  for (const url of new Set([
+    '/.well-known/oauth-protected-resource',
+    new URL(metadataUrl).pathname
+  ])) {
+    app.get(url, async (req, reply) => {
+      reply.hijack();
+      if (!metadata(req.raw, reply.raw)) reply.raw.writeHead(404).end();
+    });
+  }
 
   if (opts.isAllowed) {
     const userCheck = userCheckHandler({
@@ -128,17 +139,18 @@ export function registerMcpRoutes(app: FastifyInstance, opts: McpOpts): void {
       const claims =
         token === undefined
           ? undefined
-          : await auth
-              .verifyAccessToken(token, opts.resource)
-              .catch((err: Error & { code?: string }) => {
+          : await verifyAccessToken(token, opts.resource, opts.issuer).catch(
+              (err: Error & { code?: string }) => {
                 req.log.warn({ name: err.name, code: err.code }, 'mcp token rejected');
                 return undefined;
-              });
+              }
+            );
       if (!claims) {
         const error = token === undefined ? undefined : 'invalid_token';
+        const challenge = `Bearer resource_metadata="${metadataUrl}"${error ? `, error="${error}"` : ''}`;
         return reply
           .code(401)
-          .header('www-authenticate', auth.challengeHeader(metadataUrl, error))
+          .header('www-authenticate', challenge)
           .send({ error: error ?? 'unauthorized' });
       }
 

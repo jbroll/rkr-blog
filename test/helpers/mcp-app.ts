@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { exportJWK, generateKeyPair, type JWTPayload, SignJWT } from 'jose';
 import { open } from '../../src/lib/db.ts';
 import { migrate } from '../../src/lib/migrate.ts';
-import { createResourceAuth } from '../../src/mcp/resource-auth.ts';
 import type { TokenExchange } from '../../src/routes/auth.ts';
 import { buildApp } from '../../src/server.ts';
 
@@ -18,10 +19,9 @@ const noopAuthExchange: TokenExchange = {
 };
 
 export const ADMIN = 'test-mcp-admin-token';
-const ISSUER = 'https://auth.example.com';
 const RESOURCE = 'https://code.example.com/mcp';
 
-export { ISSUER, RESOURCE };
+export { RESOURCE };
 
 function freshSiteRoot(t: TestContext): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rkr-mcp-'));
@@ -45,13 +45,30 @@ export async function setup(t: TestContext, withMcp = true, logs?: string[]) {
   });
   const { publicKey, privateKey } = await generateKeyPair('EdDSA');
   const jwk = { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'EdDSA' };
-  const auth = createResourceAuth(ISSUER, createLocalJWKSet({ keys: [jwk] }));
-  const token = await new SignJWT({ sub: 'user-1', client_id: 'claude' })
-    .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
-    .setIssuer(ISSUER)
-    .setAudience(RESOURCE)
-    .setExpirationTime('5m')
-    .sign(privateKey);
+  const jwks = http.createServer((req, res) => {
+    if (req.url === '/jwks.json') {
+      res.setHeader('content-type', 'application/json').end(JSON.stringify({ keys: [jwk] }));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((resolve) => jwks.listen(0, '127.0.0.1', resolve));
+  t.after(() => jwks.close());
+  const issuer = `http://127.0.0.1:${(jwks.address() as AddressInfo).port}`;
+  const signToken = async (
+    claims: JWTPayload = { sub: 'user-1', client_id: 'claude' },
+    opts: { typ?: string | null } = {}
+  ) => {
+    const header: { alg: string; kid: string; typ?: string } = { alg: 'EdDSA', kid: 'k1' };
+    if (opts.typ !== null) header.typ = opts.typ ?? 'at+jwt';
+    return new SignJWT(claims)
+      .setProtectedHeader(header)
+      .setIssuer(issuer)
+      .setAudience(RESOURCE)
+      .setExpirationTime('5m')
+      .sign(privateKey);
+  };
+  const token = await signToken();
   const db = open(path.join(root, 'data', 'site.db'));
   t.after(() => db.close());
   const app = await buildApp({
@@ -66,7 +83,7 @@ export async function setup(t: TestContext, withMcp = true, logs?: string[]) {
       secureCookies: false,
       allowedOrigins: ['http://localhost']
     },
-    ...(withMcp ? { mcp: { resource: RESOURCE, issuer: ISSUER, auth } } : {})
+    ...(withMcp ? { mcp: { resource: RESOURCE, issuer } } : {})
   });
   t.after(() => app.close());
   const post = (payload: unknown, bearer: string | null = token) =>
@@ -83,7 +100,7 @@ export async function setup(t: TestContext, withMcp = true, logs?: string[]) {
   };
   const call = async (name: string, args: Record<string, unknown> = {}) =>
     (await rpc('tools/call', { name, arguments: args })).result;
-  return { root, app, post, rpc, call };
+  return { root, app, post, rpc, call, issuer, signToken };
 }
 
 export const writePost = (root: string, slug: string, title: string, status: string) =>

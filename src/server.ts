@@ -42,7 +42,6 @@ import { serverAssets } from './lib/site-assets.ts';
 import { loadChrome } from './lib/site-chrome.ts';
 import { findUserByEmail, isAllowed } from './lib/users.ts';
 import { registerMcpRoutes } from './mcp/plugin.ts';
-import type { ResourceAuth } from './mcp/resource-auth.ts';
 import adminRoutes from './routes/admin.ts';
 import { registerAdminBlockRoutes } from './routes/admin-blocks.ts';
 import { registerAdminDraftRoutes } from './routes/admin-drafts.ts';
@@ -134,7 +133,7 @@ export interface BuildAppOpts {
     pickerFetcher?: typeof fetch;
   };
   /** When set (with db and ADMIN_TOKEN), /mcp and its OAuth metadata register. */
-  mcp?: { resource: string; issuer: string; auth?: ResourceAuth };
+  mcp?: { resource: string; issuer: string };
 }
 
 export interface StartServerOpts {

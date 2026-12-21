@@ -65,7 +65,7 @@
     "remark-directive": "^3.0.0",
     "remark-frontmatter": "^5.0.0",
     "sharp": "^0.33.0",
-    "simple-oauth": "git+https://github.com/jbroll/simple-oauth.git#4b0e52cc97a2a759e90263a74c441aba46d1e043",
+    "simple-oauth": "git+https://github.com/jbroll/simple-oauth.git#main",
     "unified": "^11.0.5",
     "yaml": "^2.5.0"
   },

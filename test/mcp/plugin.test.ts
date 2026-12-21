@@ -4,9 +4,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { runReindex } from '../../src/lib/post-index.ts';
 import { tools } from '../../src/mcp/tools.ts';
-import { ADMIN, ISSUER, RESOURCE, setup, writePost } from '../helpers/mcp-app.ts';
+import { ADMIN, RESOURCE, setup, writePost } from '../helpers/mcp-app.ts';
 
-const METADATA = 'https://code.example.com/.well-known/oauth-protected-resource';
+const METADATA = 'https://code.example.com/.well-known/oauth-protected-resource/mcp';
 
 test('unauthenticated POST /mcp is 401 with resource_metadata challenge', async (t) => {
   const { post } = await setup(t);
@@ -25,6 +25,19 @@ test('ADMIN_TOKEN as bearer on /mcp is 401', async (t) => {
   );
 });
 
+test('a token without typ at+jwt is 401', async (t) => {
+  const { post, signToken } = await setup(t);
+  const res = await post(
+    { jsonrpc: '2.0', id: 1, method: 'ping' },
+    await signToken(undefined, { typ: null })
+  );
+  assert.equal(res.statusCode, 401);
+  assert.equal(
+    res.headers['www-authenticate'],
+    `Bearer resource_metadata="${METADATA}", error="invalid_token"`
+  );
+});
+
 test('repeated OAuth calls to /mcp do not trip the admin bearer throttle', async (t) => {
   const { post } = await setup(t);
   for (let i = 0; i < 8; i++) {
@@ -34,7 +47,7 @@ test('repeated OAuth calls to /mcp do not trip the admin bearer throttle', async
 });
 
 test('metadata document names resource and issuer', async (t) => {
-  const { app } = await setup(t);
+  const { app, issuer } = await setup(t);
   for (const url of [
     '/.well-known/oauth-protected-resource',
     '/.well-known/oauth-protected-resource/mcp'
@@ -43,7 +56,7 @@ test('metadata document names resource and issuer', async (t) => {
     assert.equal(res.statusCode, 200, url);
     assert.deepEqual(res.json(), {
       resource: RESOURCE,
-      authorization_servers: [ISSUER],
+      authorization_servers: [issuer],
       bearer_methods_supported: ['header']
     });
   }

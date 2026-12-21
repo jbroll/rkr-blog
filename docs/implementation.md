@@ -856,13 +856,13 @@ counted as failed `ADMIN_TOKEN` logins.
 
 ### Auth
 
-`src/mcp/resource-auth.ts` verifies the OAuth access token with `jose`
-against `${OAUTH_ISSUER}/jwks.json`: signature, `iss`, `aud` equal to the
-resource URL (an `aud` array is rejected), `exp`, and a `sub` and
-`client_id`. A missing or failing token gets 401 with
-`WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource"`;
+The `simple-oauth` resource-server kit (`simple-oauth/kit`) verifies the
+OAuth access token against `${OAUTH_ISSUER}/jwks.json`: EdDSA signature
+with `typ: at+jwt`, `iss`, `aud` equal to the resource URL (an `aud` array
+is rejected) and `exp`. A missing or failing token gets 401 with
+`WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`;
 an invalid token adds `error="invalid_token"`. The metadata document is
-served at that path and at `/.well-known/oauth-protected-resource/mcp`.
+served at that path and at `/.well-known/oauth-protected-resource`.
 The auth server asks the app whether an email may use the resource at
 `/.well-known/oauth-user-check/mcp`, answered from the same invite
 allowlist as Google and email sign-in. With no answer it sends no
