@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { inscribedRect, SHARP_PIXEL_LIMIT } from '@rkr/image-edit';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { cacheKey } from './hash.ts';
 import { bakePath, imageInfo } from './originals.ts';
 import { resamplePerspective } from './perspective-resample.ts';
@@ -245,11 +245,7 @@ function nextDims(op: Exclude<Op, PerspectiveOp>, w: number, h: number): { w: nu
   }
 }
 
-export function applyOp(
-  p: sharp.Sharp,
-  op: Op,
-  dims: { w: number; h: number } = { w: 0, h: 0 }
-): sharp.Sharp {
+export function applyOp(p: Sharp, op: Op, dims: { w: number; h: number } = { w: 0, h: 0 }): Sharp {
   switch (op.type) {
     case 'crop':
       return p.extract({ left: op.x, top: op.y, width: op.w, height: op.h });
@@ -288,7 +284,7 @@ export function applyOp(
   }
 }
 
-function applyVariant(p: sharp.Sharp, variant: Variant): sharp.Sharp {
+function applyVariant(p: Sharp, variant: Variant): Sharp {
   if (variant.w == null && variant.h == null) return p;
   return p.resize({
     width: variant.w,
@@ -307,7 +303,7 @@ async function fileExists(p: string): Promise<boolean> {
   }
 }
 
-function applyOutput(p: sharp.Sharp, output: Output): sharp.Sharp {
+function applyOutput(p: Sharp, output: Output): Sharp {
   switch (output.format) {
     case 'webp':
       return p.webp({ quality: output.quality ?? 85, effort: output.effort ?? 4 });

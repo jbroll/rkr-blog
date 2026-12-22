@@ -15,7 +15,7 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Sidecar, SidecarResizeRecord } from '@rkr/image-edit';
 import { FORMAT_TO_EXT, SHARP_INGEST_PIXEL_LIMIT } from '@rkr/image-edit';
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import { readPersistedSiteConfig } from './config.ts';
 import type { ResizeResult } from './ingest-resize.ts';
 import { resizeAndEncode } from './ingest-resize.ts';
@@ -122,7 +122,7 @@ export async function ingestStream({
 
   const id = hasher.digest('hex');
 
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     meta = await sharp(tmpPath, {
       limitInputPixels: SHARP_INGEST_PIXEL_LIMIT,

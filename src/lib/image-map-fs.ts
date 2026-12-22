@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Sidecar } from '@rkr/image-edit';
 import { SHARP_PIXEL_LIMIT } from '@rkr/image-edit';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
 import { collectFigureIds, type FigureIdSource } from './figure-ids.ts';
 import { cacheKey } from './hash.ts';
@@ -186,8 +186,8 @@ async function ensureBake(
  * raw RGBA, runs the JS resampler, then restarts the chain from the
  * resampled buffer. Multiple perspective ops in a row work fine,
  * just with one materialization per op. */
-async function applyOpsWithPerspective(srcPath: string, ops: readonly Op[]): Promise<sharp.Sharp> {
-  let pipeline: sharp.Sharp = sharp(srcPath, {
+async function applyOpsWithPerspective(srcPath: string, ops: readonly Op[]): Promise<Sharp> {
+  let pipeline: Sharp = sharp(srcPath, {
     failOn: 'error',
     limitInputPixels: SHARP_PIXEL_LIMIT
   });

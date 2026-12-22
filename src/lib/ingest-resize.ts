@@ -24,7 +24,7 @@ import {
   INGEST_RESIZE_BOUNDS,
   SHARP_INGEST_PIXEL_LIMIT
 } from '@rkr/image-edit';
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 
 interface ResizeOptions {
   /** Long-edge pixel cap. Image is shrunk so max(width,height) ≤ maxDim.
@@ -64,7 +64,7 @@ export interface ResizeResult {
 
 export interface ResizeArgs {
   inputPath: string;
-  meta: sharp.Metadata;
+  meta: Metadata;
   tmpDir: string;
   options?: ResizeOptions;
 }
