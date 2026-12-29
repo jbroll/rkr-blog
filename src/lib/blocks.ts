@@ -56,6 +56,8 @@ export interface FieldSpec {
   options?: Array<string | { value: string; label: string }>;
   /** Field specs of one item of a `list` field; never themselves `list`. */
   item?: Record<string, FieldSpec>;
+  /** A `list` whose rows are added by picking images, and never filled from a tag. */
+  pickImages?: boolean;
 }
 
 const LEAVES: ReadonlySet<string> = new Set([

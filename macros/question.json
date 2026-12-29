@@ -1,5 +1,5 @@
 {
-  "description": "A question about the draft, with room for an answer, photos and a link",
+  "description": "A question about the draft, with room for an answer, photos and links",
   "defaults": {
     "question": "Question",
     "answer": "",
@@ -12,12 +12,13 @@
     "photos": {
       "label": "Photos",
       "type": "list",
+      "pickImages": true,
       "item": {
         "image": { "label": "Photo", "type": "image" },
         "note": { "label": "Note", "type": "text" }
       }
     },
-    "link": { "label": "Link", "type": "link" }
+    "link": { "label": "Links", "type": "markdown" }
   },
   "tree": {
     "type": "grid",

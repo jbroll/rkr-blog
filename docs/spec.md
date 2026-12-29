@@ -538,7 +538,8 @@ only the slots it overrides.
   `heading` until the author sets it.
 - `question` is a panel for working on a draft: `question` is what the
   writer is asked, and `answer` (markdown), `photos` (a list of `image`
-  and `note`) and `link` hold the reply. It renders on published pages
+  and `note`, added with Add images) and `link` (markdown, any number of
+  links) hold the reply. It renders on published pages
   too, so take it out before publishing.
 - `site-admin macros` lists the seeds whose site copy is missing or
   differs from the shipped file. `site-admin macros --update <name>`
@@ -615,7 +616,7 @@ the type:
 | `markdown` | multi-line input |
 | `select` | dropdown of `options`, first entry "Default (label)". An option is a string, or `{ "value": "reverse", "label": "Image on the right" }` to show different text than the stored value |
 | `image` | thumbnail with Choose image and Remove, via the media picker |
-| `list` | a group of item rows with add, remove and move up/down; each row has one control per `item` field spec, so an `image` item opens the media picker. An empty list clears the override. "Fill from" switches between Rows and Tag; Tag shows Tag, Sort (Order or Date) and Limit inputs and hides the rows, and switching back restores the rows the dialog opened with |
+| `list` | a group of item rows with add, remove and move up/down; each row has one control per `item` field spec, so an `image` item opens the media picker. An empty list clears the override. "Fill from" switches between Rows and Tag; Tag shows Tag, Sort (Order or Date) and Limit inputs and hides the rows, and switching back restores the rows the dialog opened with. With `"pickImages": true`, Add images replaces Add row: it opens the media picker for several images and adds a row for each, and "Fill from" is not shown |
 | none | single-line input; multi-line when the value or default has a newline |
 
 Each field starts empty with the default as its placeholder. Typing sets

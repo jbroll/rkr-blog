@@ -126,7 +126,7 @@ describe('seed macro look selects', () => {
     }
   });
 
-  it('question shows the answer, each photo with its note, and the link', async () => {
+  it('question shows the answer, each photo with its note, and every link', async () => {
     const html = await render('question', {
       question: 'Which radio worked?',
       answer: 'The second one.\n\nIt worked at once.',
@@ -134,7 +134,7 @@ describe('seed macro look selects', () => {
         { image: IMG, note: 'On the breadboard' },
         { image: IMG, note: 'In the case' }
       ],
-      link: 'https://example.com/radio'
+      link: 'https://example.com/radio\nhttps://example.com/case'
     });
     assert.match(html, /Which radio worked\?/);
     assert.match(html, /<p>The second one\.<\/p>\s*<p>It worked at once\.<\/p>/);
@@ -142,6 +142,7 @@ describe('seed macro look selects', () => {
     assert.match(html, /On the breadboard/);
     assert.match(html, /In the case/);
     assert.match(html, /https:\/\/example\.com\/radio/);
+    assert.match(html, /https:\/\/example\.com\/case/);
   });
 
   it('an unanswered question shows only the question', async () => {

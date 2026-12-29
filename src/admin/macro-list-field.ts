@@ -122,7 +122,21 @@ export function openListField(
     rows.replaceChildren(...items.map((_, i) => rowFor(i)));
   }
 
-  const add = button('Add row', 'Add row', () => restructure(() => items.push({})));
+  const pickKey = field.list?.pickImages;
+  const add =
+    pickKey && media
+      ? button('Add images', 'Add images', () => {
+          add.setAttribute('disabled', '');
+          void media
+            .pick('image', true)
+            .then((ids) => {
+              if (ids.length === 0) return;
+              restructure(() => items.push(...ids.map((id) => ({ [pickKey]: id }))));
+            })
+            .catch((err: unknown) => console.error('list image pick:', err))
+            .finally(() => add.removeAttribute('disabled'));
+        })
+      : button('Add row', 'Add row', () => restructure(() => items.push({})));
   render();
   fieldset.append(legend);
   if (!field.list?.rowsOnly) fieldset.append(sourceControls());

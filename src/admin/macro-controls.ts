@@ -16,12 +16,14 @@ export interface MacroField {
   /** The slot holds an image id: shown as a thumbnail, never as text. */
   image: boolean;
   /** Set for `list` fields: the item field specs and the saved rows, or the
-   * saved tag source. `rowsOnly` hides the Fill from choice. */
+   * saved tag source. `rowsOnly` hides the Fill from choice; `pickImages` names
+   * the item field that Add images fills, one row per picked image. */
   list?: {
     item: Record<string, PaletteFieldSpec>;
     items: Record<string, string>[];
     source?: TagSource;
     rowsOnly?: boolean;
+    pickImages?: string;
   };
 }
 

@@ -29,6 +29,8 @@ export interface PaletteFieldSpec {
   options?: Array<string | { value: string; label: string }>;
   /** Field specs of one `list` item. */
   item?: Record<string, PaletteFieldSpec>;
+  /** A `list` whose rows are added by picking images, and never filled from a tag. */
+  pickImages?: boolean;
 }
 
 export interface PaletteMacro {

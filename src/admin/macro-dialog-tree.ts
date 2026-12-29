@@ -50,6 +50,7 @@ export function readMacroFields(
     const hint = defaults[name];
     const placeholder = typeof hint === 'string' ? hint : '';
     const spec = schema[name];
+    const imageKey = Object.entries(spec?.item ?? {}).find(([, s]) => s.type === 'image')?.[0];
     return {
       name,
       label: spec?.label ?? name,
@@ -67,7 +68,8 @@ export function readMacroFields(
           ? {
               item: spec.item ?? {},
               items: savedItems(Array.isArray(raw) ? raw : hint),
-              ...(isTagSource(raw) ? { source: raw } : {})
+              ...(isTagSource(raw) ? { source: raw } : {}),
+              ...(spec.pickImages && imageKey ? { rowsOnly: true, pickImages: imageKey } : {})
             }
           : undefined
     };
