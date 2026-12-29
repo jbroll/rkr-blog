@@ -63,6 +63,7 @@ export function readMacroFields(
         name === 'markdown',
       options: spec?.type === 'select' ? spec.options : undefined,
       image: spec?.type === 'image',
+      readOnly: spec?.readOnly === true && value !== '',
       list:
         spec?.type === 'list'
           ? {
@@ -131,6 +132,17 @@ export function openMacroDialog(root: Element, opts: MacroDialogOpts): MacroDial
     const id = `rkr-macro-field-${i}`;
     const label = doc.createElement('label');
     label.textContent = f.label;
+    if (f.readOnly) {
+      label.id = id;
+      const text = doc.createElement('div');
+      text.className = 'rkr-field-text';
+      text.textContent = f.value;
+      text.setAttribute('role', 'group');
+      text.setAttribute('aria-labelledby', id);
+      row.append(label, text);
+      form.append(row);
+      continue;
+    }
     if (f.image) {
       label.id = id;
       const control = imageControl(doc, f, opts.media, (value) => {

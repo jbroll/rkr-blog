@@ -619,6 +619,10 @@ the type:
 | `list` | a group of item rows with add, remove and move up/down; each row has one control per `item` field spec, so an `image` item opens the media picker. An empty list clears the override. "Fill from" switches between Rows and Tag; Tag shows Tag, Sort (Order or Date) and Limit inputs and hides the rows, and switching back restores the rows the dialog opened with. With `"pickImages": true`, Add images replaces Add row: it opens the media picker for several images and adds a row for each, and "Fill from" is not shown |
 | none | single-line input; multi-line when the value or default has a newline |
 
+A field with `"readOnly": true` shows its whole value as text once the
+instance has one, and is a normal input until then. It has no effect on
+the item fields of a `list`.
+
 Each field starts empty with the default as its placeholder. Typing sets
 the override; clearing a touched field removes it, so the default flows
 through again.

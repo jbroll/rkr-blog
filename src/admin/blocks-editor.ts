@@ -31,6 +31,8 @@ export interface PaletteFieldSpec {
   item?: Record<string, PaletteFieldSpec>;
   /** A `list` whose rows are added by picking images, and never filled from a tag. */
   pickImages?: boolean;
+  /** Shown as text once the instance has a value. Not used in `list` items. */
+  readOnly?: boolean;
 }
 
 export interface PaletteMacro {

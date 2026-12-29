@@ -7,7 +7,7 @@
     "link": ""
   },
   "fieldSchema": {
-    "question": { "label": "Question", "type": "text" },
+    "question": { "label": "Question", "type": "text", "readOnly": true },
     "answer": { "label": "Answer", "type": "markdown" },
     "photos": {
       "label": "Photos",

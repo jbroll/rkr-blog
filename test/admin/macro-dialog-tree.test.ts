@@ -270,6 +270,24 @@ describe('macro dialog behaviour', () => {
     assert.deepEqual(committed, [{ photo: '' }]);
   });
 
+  it('a read-only field shows its whole value as text and cannot be typed into', () => {
+    const schema = { ask: { label: 'Question', type: 'text', readOnly: true } };
+    const value = `Which board is it?\n${'Name the exact revision. '.repeat(20)}`;
+    const node: BlockNode = { type: 'macro', macro: 'q', slots: { ask: value } };
+    const { root } = open(readMacroFields(node, { ask: 'Question', reply: '' }, schema));
+    assert.equal(root.querySelector('.rkr-field-text')?.textContent, value);
+    assert.equal(root.querySelector('[name="ask"]'), null);
+    assert.ok(root.querySelector('[name="reply"]'));
+  });
+
+  it('a read-only field without a value can be filled in', () => {
+    const schema = { ask: { label: 'Question', type: 'text', readOnly: true } };
+    const node: BlockNode = { type: 'macro', macro: 'q', slots: {} };
+    const { root } = open(readMacroFields(node, { ask: 'Question' }, schema));
+    assert.equal(root.querySelector('.rkr-field-text'), null);
+    assert.ok(root.querySelector('[name="ask"]'));
+  });
+
   it('setField ignores unknown names', () => {
     const { dialog } = open();
     dialog.setField('nope', 'x');

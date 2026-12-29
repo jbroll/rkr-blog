@@ -150,6 +150,7 @@ const FIELDS = `
 .rkr-field,.rkr-figure-field{display:grid;gap:.35rem}
 .rkr-field-hint{margin:0;font:400 .8125rem/1.4 var(--rkr-edit-font);color:var(--rkr-edit-muted)}
 .rkr-dialog-fields .rkr-field-hint a{color:inherit}
+.rkr-field-text{padding:.45rem .65rem;font:400 .9375rem/1.5 var(--rkr-edit-font);color:var(--rkr-text);border:1px solid var(--rkr-edit-border);border-radius:var(--rkr-edit-radius);white-space:pre-wrap;overflow-wrap:anywhere}
 .rkr-field label,.rkr-figure-field label{font:600 .8125rem/1.3 var(--rkr-edit-font);color:var(--rkr-text)}
 :is(.rkr-field,.rkr-figure-field) :is(input,select,textarea){box-sizing:border-box;width:100%;min-height:2.25rem;margin:0;padding:.45rem .65rem;font:400 .9375rem/1.4 var(--rkr-edit-font);color:var(--rkr-text);background:var(--rkr-bg);border:1px solid var(--rkr-edit-border);border-radius:var(--rkr-edit-radius);box-shadow:none}
 :is(.rkr-field,.rkr-figure-field) textarea{resize:vertical;line-height:1.5}

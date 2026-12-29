@@ -15,6 +15,8 @@ export interface MacroField {
   options?: PaletteFieldSpec['options'];
   /** The slot holds an image id: shown as a thumbnail, never as text. */
   image: boolean;
+  /** Shown as text, with no input. */
+  readOnly?: boolean;
   /** Set for `list` fields: the item field specs and the saved rows, or the
    * saved tag source. `rowsOnly` hides the Fill from choice; `pickImages` names
    * the item field that Add images fills, one row per picked image. */
