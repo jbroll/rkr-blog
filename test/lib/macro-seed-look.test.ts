@@ -126,6 +126,30 @@ describe('seed macro look selects', () => {
     }
   });
 
+  it('question shows the answer, each photo with its note, and the link', async () => {
+    const html = await render('question', {
+      question: 'Which radio worked?',
+      answer: 'The second one.\n\nIt worked at once.',
+      photos: [
+        { image: IMG, note: 'On the breadboard' },
+        { image: IMG, note: 'In the case' }
+      ],
+      link: 'https://example.com/radio'
+    });
+    assert.match(html, /Which radio worked\?/);
+    assert.match(html, /<p>The second one\.<\/p>\s*<p>It worked at once\.<\/p>/);
+    assert.equal(count(html, /<img /g), 2);
+    assert.match(html, /On the breadboard/);
+    assert.match(html, /In the case/);
+    assert.match(html, /https:\/\/example\.com\/radio/);
+  });
+
+  it('an unanswered question shows only the question', async () => {
+    const html = await render('question', { question: 'Which radio worked?' });
+    assert.match(html, /Which radio worked\?/);
+    assert.doesNotMatch(html, /<img |<figure|<a |\{\{/);
+  });
+
   it('hero shows a second button only with a label', async () => {
     assert.equal(count(await render('hero'), /class="rkr-btn/g), 1);
     const two = await render('hero', { cta2Label: 'More', cta2Href: '/more' });

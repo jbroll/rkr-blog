@@ -1,0 +1,45 @@
+{
+  "description": "A question about the draft, with room for an answer, photos and a link",
+  "defaults": {
+    "question": "Question",
+    "answer": "",
+    "photos": [],
+    "link": ""
+  },
+  "fieldSchema": {
+    "question": { "label": "Question", "type": "text" },
+    "answer": { "label": "Answer", "type": "markdown" },
+    "photos": {
+      "label": "Photos",
+      "type": "list",
+      "item": {
+        "image": { "label": "Photo", "type": "image" },
+        "note": { "label": "Note", "type": "text" }
+      }
+    },
+    "link": { "label": "Link", "type": "link" }
+  },
+  "tree": {
+    "type": "grid",
+    "slots": { "cols": 1, "box": true },
+    "children": [
+      { "type": "text", "markdown": "**Question:** {{question}}" },
+      { "type": "text", "markdown": "{{answer}}" },
+      {
+        "type": "grid",
+        "slots": { "cols": 2, "min": "narrow", "each": "photos" },
+        "children": [
+          {
+            "type": "grid",
+            "slots": { "cols": 1 },
+            "children": [
+              { "type": "figure", "slots": { "ids": "{{image}}" } },
+              { "type": "text", "markdown": "{{note}}" }
+            ]
+          }
+        ]
+      },
+      { "type": "text", "markdown": "{{link}}" }
+    ]
+  }
+}

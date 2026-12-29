@@ -509,11 +509,11 @@ only the slots it overrides.
   use the other macros render; an instance of the skipped one renders a
   comment.
 - Seeds in the repo's `macros/`: `hero`, `split`, `photo-callout`,
-  `cards` and `marquee-band`.
+  `cards`, `marquee-band` and `question`.
   Their defaults are generic placeholder text with empty image fields; an
   empty image renders nothing. `split` sets its `side` select into the
   grid's `order` slot.
-- Every seed is a band with `theme` (Light, Light bold, Dark, Dark bold)
+- Every seed except `question` is a band with `theme` (Light, Light bold, Dark, Dark bold)
   and `edge` (Straight, Wave) selects. Seeds with figures (`hero`,
   `split`, `cards`) have a `mask` select
   (Square, Circle, Rounded; Square stores `none`, which adds no mask);
@@ -536,6 +536,10 @@ only the slots it overrides.
   before; `site-admin macros --update cards` replaces the site copy, so
   an existing instance loses its `title` override and shows the empty
   `heading` until the author sets it.
+- `question` is a panel for working on a draft: `question` is what the
+  writer is asked, and `answer` (markdown), `photos` (a list of `image`
+  and `note`) and `link` hold the reply. It renders on published pages
+  too, so take it out before publishing.
 - `site-admin macros` lists the seeds whose site copy is missing or
   differs from the shipped file. `site-admin macros --update <name>`
   overwrites that one site file from its seed. Init and re-init never do.

@@ -31,7 +31,7 @@ function withSiteRoot(t: TestContext): string {
 describe('macro seeding', () => {
   it('ships the section seeds, loads them without warnings, and has no page root macro', () => {
     const dir = seedMacrosDir();
-    const names = ['cards', 'hero', 'marquee-band', 'photo-callout', 'split'];
+    const names = ['cards', 'hero', 'marquee-band', 'photo-callout', 'question', 'split'];
     for (const name of names) {
       assert.ok(fs.existsSync(path.join(dir, `${name}.json`)), `missing seed ${name}`);
     }
